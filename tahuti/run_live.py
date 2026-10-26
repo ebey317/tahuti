@@ -91,21 +91,29 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
 
 def executor(name: str, args: dict) -> str:
     mode = args.get("mode", "foreground")
-    if name == "cua_screenshot":
-        return json.dumps(desktop.screenshot(
-            mode=mode, max_width=int(args.get("max_width", 640))))
-    if name == "cua_left_click":
-        return json.dumps(desktop.left_click(args["x"], args["y"], mode=mode))
-    if name == "cua_move_cursor":
-        return json.dumps(desktop.move_cursor(args["x"], args["y"], mode=mode))
-    if name == "cua_type_text":
-        return json.dumps(desktop.type_text(
-            args["text"], mode=mode, delay_ms=int(args.get("delay_ms", 0))))
-    if name == "cua_press_key":
-        return json.dumps(desktop.press_key(args["key"], mode=mode))
-    if name == "cua_run_command":
-        return json.dumps(desktop.run_command(args["command"], mode=mode))
-    raise ValueError(f"unknown tool: {name}")
+    try:
+        if name == "cua_screenshot":
+            out = json.dumps(desktop.screenshot(
+                mode=mode, max_width=int(args.get("max_width", 640))))
+        elif name == "cua_left_click":
+            out = json.dumps(desktop.left_click(args["x"], args["y"], mode=mode))
+        elif name == "cua_move_cursor":
+            out = json.dumps(desktop.move_cursor(args["x"], args["y"], mode=mode))
+        elif name == "cua_type_text":
+            out = json.dumps(desktop.type_text(
+                args["text"], mode=mode, delay_ms=int(args.get("delay_ms", 0))))
+        elif name == "cua_press_key":
+            out = json.dumps(desktop.press_key(args["key"], mode=mode))
+        elif name == "cua_run_command":
+            out = json.dumps(desktop.run_command(args["command"], mode=mode))
+        else:
+            raise ValueError(f"unknown tool: {name}")
+    except Exception as e:
+        out = f"ERROR: {type(e).__name__}: {e}"
+        print(f"TOOL :: {name} :: {out[:160]}", flush=True)
+        return out
+    print(f"TOOL :: {name} :: {out[:160]}", flush=True)
+    return out
 
 
 def main() -> None:
