@@ -30,14 +30,21 @@ import approval_gate as gate  # noqa: E402
 from loop import run_loop  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
-# No timeout: the prompt stays until the operator answers. Rofi is a normal
-# X11 window (same surface as the app launcher), controller-operable.
-ROFI_THEME = str(ROOT / "config" / "rofi-ai-controller.rasi")
+# No timeout: the prompt stays until the operator answers.
+# Announce = system notification (critical, persistent) + voice.
+# Decide = zenity radiolist: normal GTK window, needs no keyboard grab,
+# so it works even with the app launcher open. Esc/close = deny.
 
 
 def announce(text: str) -> None:
+    import subprocess
     try:
-        import subprocess
+        subprocess.run(["notify-send", "-u", "critical", "-a", "Tahuti",
+                        "Tahuti needs approval", text],
+                       timeout=10, check=False, env={**os.environ, "DISPLAY": ":0"})
+    except Exception:
+        pass
+    try:
         subprocess.run([sys.executable, str(ROOT / "scripts" / "announce.py"),
                         text], timeout=30, check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -52,15 +59,17 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
                                "description": description,
                                "extra": extra}, indent=2))
     print(f"APPROVAL_NEEDED {rid} :: {pattern_key} :: {description}", flush=True)
-    announce(f"Tahuti needs approval. {description}")
+    announce(f"{pattern_key}: {description}")
     import subprocess
-    choices = "Approve once\nApprove session\nDeny\n"
     try:
         p = subprocess.run(
-            ["rofi", "-dmenu", "-p", f"Tahuti: {description[:90]}",
-             "-mesg", f"{pattern_key}",
-             "-theme", ROFI_THEME, "-window-title", "tahuti-approval"],
-            input=choices, capture_output=True, text=True, timeout=None,
+            ["zenity", "--list", "--radiolist",
+             "--title", "Tahuti approval",
+             "--text", f"{description}\n({pattern_key})",
+             "--column", "", "--column", "Decision",
+             "TRUE", "Approve once", "FALSE", "Approve session",
+             "FALSE", "Deny"],
+            capture_output=True, text=True, timeout=None,
             env={**os.environ, "DISPLAY": ":0"})
         answer = (p.stdout or "").strip().lower()
     except Exception:
@@ -71,7 +80,7 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
                "deny": "deny"}
     print(f"APPROVAL_ANSWER {rid} :: {answer or 'dismissed'}", flush=True)
     if not answer:
-        return gate.Verdict.DENY  # dismissed with Esc = deny
+        return gate.Verdict.DENY  # closed with Esc = deny
     try:
         return gate.Verdict(mapping.get(answer, answer))
     except ValueError:
