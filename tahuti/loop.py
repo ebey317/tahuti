@@ -54,6 +54,24 @@ def _post(payload: dict) -> dict:
     return body
 
 
+def _trim_screenshots(messages: list) -> list:
+    """Keep only the latest screenshot; older ones become placeholders.
+
+    Base64 vision payloads accumulate every turn and burned 509k tokens
+    in one 11-call run. History keeps decisions, drops old pixels.
+    """
+    id_to_name = {}
+    for msg in messages:
+        for tc in msg.get("tool_calls") or []:
+            if tc.get("id"):
+                id_to_name[tc["id"]] = (tc.get("function") or {}).get("name")
+    shots = [i for i, m in enumerate(messages)
+             if id_to_name.get(m.get("tool_call_id")) == "cua_screenshot"]
+    for i in shots[:-1]:
+        messages[i]["content"] = "[earlier screenshot dropped]"
+    return messages
+
+
 def run_loop(goal: str, executor) -> str:
     """Run at most MAX_STEPS tool turns. executor(name, args) -> str."""
     messages: list = [{"role": "system", "content": SYSTEM},
@@ -93,6 +111,7 @@ def run_loop(goal: str, executor) -> str:
                     return "(halted: consecutive actions refused — not acting blind)"
             else:
                 refused = 0
+        messages = _trim_screenshots(messages)
     return "(step cap reached — goal unfinished)"
 
 

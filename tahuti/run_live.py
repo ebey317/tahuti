@@ -95,7 +95,7 @@ def executor(name: str, args: dict) -> str:
     mode = args.get("mode", "foreground")
     if name == "cua_screenshot":
         return json.dumps(desktop.screenshot(
-            mode=mode, max_width=int(args.get("max_width", 960))))
+            mode=mode, max_width=int(args.get("max_width", 640))))
     if name == "cua_left_click":
         return json.dumps(desktop.left_click(args["x"], args["y"], mode=mode))
     if name == "cua_move_cursor":
