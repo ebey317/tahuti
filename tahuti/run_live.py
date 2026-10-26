@@ -32,6 +32,12 @@ from loop import run_loop  # noqa: E402
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
 CURRENT_GOAL = ""
 CURRENT_LANE = ""
+LANE_ROLES = {"muse-spark-1.3": "lead", "muse-spark-1.1": "worker",
+              "muse-spark-1.2": "worker", "muse-wonder-1.0": "checker"}
+
+
+def _lane_of(model: str) -> str:
+    return f"{model} ({LANE_ROLES.get(model, 'unassigned')})"
 # No timeout: the prompt stays until the operator answers.
 # Announce = system notification (critical, persistent) + voice.
 # Decide = zenity radiolist: normal GTK window, needs no keyboard grab,
@@ -71,7 +77,7 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
             f"WHERE: {CURRENT_LANE or 'foreground desktop'}\n"
             f"WHEN: now, step of a max-5 run\n"
             f"HOW: {pattern_key}\n"
-            f"MODEL: {os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1')}")
+            f"DELEGATED TO: {_lane_of(os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1'))}")
     announce_card("Tahuti approval", card)  # detail ping, no reply needed
     import subprocess
     try:
