@@ -13,8 +13,8 @@ fault = DENY. Fail-closed always holds.
 from __future__ import annotations
 
 import json
+import os
 import sys
-import threading
 import time
 import uuid
 from pathlib import Path
@@ -30,33 +30,50 @@ import approval_gate as gate  # noqa: E402
 from loop import run_loop  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
-TIMEOUT = 60
+# No timeout: the prompt stays until the operator answers. Rofi is a normal
+# X11 window (same surface as the app launcher), controller-operable.
+ROFI_THEME = str(ROOT / "config" / "rofi-ai-controller.rasi")
+
+
+def announce(text: str) -> None:
+    try:
+        import subprocess
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "announce.py"),
+                        text], timeout=30, check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
 
 
 def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict":
-    rid = uuid.uuid4().hex
-    req, resp = APPROVAL_DIR / f"{rid}.req.json", APPROVAL_DIR / f"{rid}.resp"
+    rid = uuid.uuid4().hex[:8]
+    req = APPROVAL_DIR / f"{rid}.req.json"
     req.write_text(json.dumps({"pattern_key": pattern_key,
                                "description": description,
                                "extra": extra}, indent=2))
     print(f"APPROVAL_NEEDED {rid} :: {pattern_key} :: {description}", flush=True)
-    deadline = time.time() + TIMEOUT
-    verdict = None
-    while time.time() < deadline:
-        if resp.exists():
-            verdict = resp.read_text().strip().lower()
-            break
-        time.sleep(0.25)
-    req.unlink(missing_ok=True)
-    resp.unlink(missing_ok=True)
-    if verdict is None:
-        print(f"APPROVAL_TIMEOUT {rid} -> DENY", flush=True)
-        return gate.Verdict.DENY
-    mapping = {"approve": "once", "yes": "once", "once": "once",
-               "deny": "deny", "no": "deny",
-               "session": "session", "always": "always"}
+    announce(f"Tahuti needs approval. {description}")
+    import subprocess
+    choices = "Approve once\nApprove session\nDeny\n"
     try:
-        return gate.Verdict(mapping.get(verdict, verdict))
+        p = subprocess.run(
+            ["rofi", "-dmenu", "-p", f"Tahuti: {description[:90]}",
+             "-mesg", f"{pattern_key}",
+             "-theme", ROFI_THEME, "-window-title", "tahuti-approval"],
+            input=choices, capture_output=True, text=True, timeout=None,
+            env={**os.environ, "DISPLAY": ":0"})
+        answer = (p.stdout or "").strip().lower()
+    except Exception:
+        answer = ""
+    finally:
+        req.unlink(missing_ok=True)
+    mapping = {"approve once": "once", "approve session": "session",
+               "deny": "deny"}
+    print(f"APPROVAL_ANSWER {rid} :: {answer or 'dismissed'}", flush=True)
+    if not answer:
+        return gate.Verdict.DENY  # dismissed with Esc = deny
+    try:
+        return gate.Verdict(mapping.get(answer, answer))
     except ValueError:
         return gate.Verdict.DENY
 

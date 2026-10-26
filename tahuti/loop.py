@@ -63,6 +63,7 @@ def run_loop(goal: str, executor) -> str:
         "parameters": {"type": "object", "properties": {}}}}
         for t in ("cua_screenshot", "cua_left_click", "cua_move_cursor",
                   "cua_type_text", "cua_press_key", "cua_run_command")]
+    refused = 0
     for _ in range(MAX_STEPS):
         d = _post({"model": MODEL, "messages": messages, "tools": tools,
                    "reasoning_effort": "medium", "max_tokens": MAX_TOKENS})
@@ -84,6 +85,14 @@ def run_loop(goal: str, executor) -> str:
                 text = text[:4000]
             messages.append({"role": "tool", "tool_call_id": c["id"],
                              "content": text})
+            # Never act blind: two consecutive refusals/errors ends the run
+            # instead of bumbling through remaining steps with no vision.
+            if text.startswith("ERROR:") or '"ok": false' in text:
+                refused += 1
+                if refused >= 2:
+                    return "(halted: consecutive actions refused — not acting blind)"
+            else:
+                refused = 0
     return "(step cap reached — goal unfinished)"
 
 
