@@ -17,9 +17,17 @@ BUS = ["gdbus", "call", "--session", "--dest",
        "org.freedesktop.Notifications", "--object-path",
        "/org/freedesktop/Notifications",
        "--method", "org.freedesktop.Notifications.Notify"]
+CLOSE = ["gdbus", "call", "--session", "--dest",
+         "org.freedesktop.Notifications", "--object-path",
+         "/org/freedesktop/Notifications",
+         "--method", "org.freedesktop.Notifications.CloseNotification"]
 MON = ["gdbus", "monitor", "--session", "--dest",
        "org.freedesktop.Notifications", "--object-path",
        "/org/freedesktop/Notifications"]
+
+# Ignored cards auto-dismiss: answering is optional, deciding is not.
+# Expiry closes the card and returns 'deny' (fail closed).
+AUTO_DISMISS_SECS = int(os.environ.get("TAHUTI_APPROVAL_TIMEOUT", "120"))
 
 
 def _notify_id(title: str, card: str) -> int | None:
@@ -40,7 +48,8 @@ def _notify_id(title: str, card: str) -> int | None:
         return None
 
 
-def ask_approval(title: str, card: str) -> str:
+def ask_approval(title: str, card: str,
+                 timeout: int = AUTO_DISMISS_SECS) -> str:
     nid = _notify_id(title, card)
     if nid is None:
         return "deny"
@@ -49,19 +58,40 @@ def ask_approval(title: str, card: str) -> str:
     except Exception:
         return "deny"
     assert mon.stdout is not None
+    import threading
+    expired = threading.Event()
+
+    def dismiss():
+        if expired.wait(timeout):
+            return
+        expired.set()
+        try:
+            subprocess.run(CLOSE + [f"uint32 {nid}"], capture_output=True,
+                           timeout=10, env=ENV)
+        except Exception:
+            pass
+        try:
+            mon.kill()
+        except Exception:
+            pass
+
+    threading.Thread(target=dismiss, daemon=True).start()
     try:
         for line in mon.stdout:
             if f"uint32 {nid}" not in line:
                 continue
             if "ActionInvoked" in line:
+                expired.set()
                 m = re.search(r"'(\w+)'", line)
                 key = m.group(1) if m else ""
                 return key if key in ("once", "session", "always", "deny") else "deny"
             if "NotificationClosed" in line:
+                expired.set()
                 return "deny"
     except Exception:
         return "deny"
     finally:
+        expired.set()
         try:
             mon.kill()
         except Exception:
