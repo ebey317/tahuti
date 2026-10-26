@@ -63,23 +63,34 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
     print(f"APPROVAL_NEEDED {rid} :: {pattern_key} :: {description}", flush=True)
     announce(f"Tahuti needs approval. {description}")
     try:
-        from approve_notify import ask_approval
+        from approve_notify import announce_card
     except ImportError:
-        from tahuti.approve_notify import ask_approval
+        from tahuti.approve_notify import announce_card
     card = (f"WHO: Tahuti agent · {CURRENT_GOAL}\n"
             f"WHAT: {description}\n"
             f"WHERE: {CURRENT_LANE or 'foreground desktop'}\n"
             f"WHEN: now, step of a max-5 run\n"
             f"HOW: {pattern_key}\n"
             f"MODEL: {os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1')}")
+    announce_card("Tahuti approval", card)  # detail ping, no reply needed
+    import subprocess
     try:
-        answer = ask_approval("Tahuti approval", card)
+        p = subprocess.run(
+            ["zenity", "--list", "--radiolist",
+             "--title", "Tahuti approval",
+             "--text", card,
+             "--column", "", "--column", "Decision",
+             "TRUE", "Approve once", "FALSE", "Approve session",
+             "FALSE", "Approve always", "FALSE", "Deny"],
+            capture_output=True, text=True, timeout=None,
+            env={**os.environ, "DISPLAY": ":0"})
+        answer = (p.stdout or "").strip().lower()
     except Exception:
         answer = ""
     finally:
         req.unlink(missing_ok=True)
-    mapping = {"once": "once", "session": "session",
-               "always": "always", "deny": "deny"}
+    mapping = {"approve once": "once", "approve session": "session",
+               "approve always": "always", "deny": "deny"}
     print(f"APPROVAL_ANSWER {rid} :: {answer or 'dismissed'}", flush=True)
     if not answer:
         return gate.Verdict.DENY  # closed with Esc = deny

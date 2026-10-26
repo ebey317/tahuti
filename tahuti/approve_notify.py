@@ -48,6 +48,11 @@ def _notify_id(title: str, card: str) -> int | None:
         return None
 
 
+def announce_card(title: str, card: str) -> int | None:
+    """Fire-and-forget detail ping. No reply collected, nothing to close."""
+    return _notify_id(title, card)
+
+
 def ask_approval(title: str, card: str,
                  timeout: int = AUTO_DISMISS_SECS) -> str:
     nid = _notify_id(title, card)
