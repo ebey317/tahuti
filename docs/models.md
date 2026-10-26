@@ -14,7 +14,7 @@ bare IDs was verified by live probe, not by the catalog.
 | # | ID | Aspect (probed) | Lane |
 |---|---|---|---|
 | 1 | `muse-spark-1.3` | Newest Spark. Emits proper `tool_calls` with stable IDs, `finish_reason=tool_calls`. Confirms intent in words before calling. | lead brain |
-| 2 | `muse-spark-1.2` | Same tool-call shape as 1.3, verified live. Chatty confirmation ("Your screenshot is on the way"). | worker |
+| 2 | `muse-spark-1.2` | Same tool-call shape as 1.3, verified live. Chatty by nature ("Your screenshot is on the way") — `reasoning_effort: low` does NOT fix it (probed: 34 chars unset vs 46 low, tokens flat). Chattiness lives in voice, not budget; tame by lane assignment or system prompt, not the dial. | worker |
 | 3 | `muse-spark-1.1` | Same tool-call shape as 1.3, verified live. Terse ("Got it — taking a screenshot now."). | worker |
 | 4 | `muse-wonder-1.0` | Reasoning-heavy text model. No tool duty — checker/planner only. | checker |
 | 5 | `muse-spark-1.3-contributor` | Listed, not probed. Name suggests a contributor-tier 1.3 (quota/rate variant). | unassigned |
