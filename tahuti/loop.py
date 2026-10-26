@@ -15,9 +15,13 @@ import os
 import urllib.request
 
 API = "https://api.meta.ai/v1/chat/completions"
-MODEL = os.environ.get("TAHUTI_MODEL", "muse-spark-1.3")
+# Lane policy (docs/models.md): loop/code turns run on 1.1 (terse, cheap).
+# 1.3 is lead/merge only — never the loop default. Every call logs usage
+# so Meta spend is auditable (owner watches the $150).
+MODEL = os.environ.get("TAHUTI_MODEL", "muse-spark-1.1")
 MAX_STEPS = 5
 MAX_TOKENS = 500
+USAGE_LOG = os.environ.get("TAHUTI_USAGE_LOG", "usage.log")
 
 SYSTEM = (
     "You operate a Linux desktop ONLY through the cua_* tools. "
@@ -37,7 +41,17 @@ def _post(payload: dict) -> dict:
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=120) as r:
-        return json.load(r)
+        body = json.load(r)
+    try:  # spend audit: one line per call for the $150 watch
+        u = body.get("usage", {})
+        with open(USAGE_LOG, "a") as f:
+            f.write(json.dumps({"model": body.get("model", MODEL),
+                                "prompt": u.get("prompt_tokens"),
+                                "completion": u.get("completion_tokens"),
+                                "total": u.get("total_tokens")}) + "\n")
+    except Exception:
+        pass
+    return body
 
 
 def run_loop(goal: str, executor) -> str:
