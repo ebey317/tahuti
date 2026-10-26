@@ -78,8 +78,12 @@ def run_loop(goal: str, executor) -> str:
                 out = executor(fn["name"], json.loads(fn.get("arguments") or "{}"))
             except Exception as e:  # executor faults never kill the loop
                 out = f"ERROR: {e}"
+            text = str(out)
+            # Screenshots are base64 vision payloads — never truncate those.
+            if fn["name"] != "cua_screenshot":
+                text = text[:4000]
             messages.append({"role": "tool", "tool_call_id": c["id"],
-                             "content": str(out)[:4000]})
+                             "content": text})
     return "(step cap reached — goal unfinished)"
 
 

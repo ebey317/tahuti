@@ -19,7 +19,7 @@ bare IDs was verified by live probe, not by the catalog.
 | 4 | `muse-wonder-1.0` | Reasoning-heavy text model. No tool duty — checker/planner only. | checker |
 | 5 | `muse-spark-1.3-contributor` | Listed, not probed. Name suggests a contributor-tier 1.3 (quota/rate variant). | unassigned |
 | 6 | `muse-spark-1.2-contributor` | Listed, not probed. Same guess as above. | unassigned |
-| 7 | `muse-voice-transcribe-1.0` | Listed, not probed. STT candidate for the mic path — probe before wiring. | unassigned |
+| 7 | `muse-voice-transcribe-1.0` | PROBED 2026-10-26: no live endpoint. `POST /v1/audio/transcriptions`, `/v1/audio/transcribe`, `/v1/speech-to-text` all 404. Model listed, route missing. Groq Whisper stays as the STT step until Meta documents a route. | unassigned |
 | 8 | `muse-image-1.0` | Listed, not probed. Image generation — out of scope for v1. | unassigned |
 | 9 | `sam-3.1` | Listed, not probed. Segmentation — out of scope for v1. | unassigned |
 
