@@ -30,6 +30,8 @@ import approval_gate as gate  # noqa: E402
 from loop import run_loop  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
+CURRENT_GOAL = ""
+CURRENT_LANE = ""
 # No timeout: the prompt stays until the operator answers.
 # Announce = system notification (critical, persistent) + voice.
 # Decide = zenity radiolist: normal GTK window, needs no keyboard grab,
@@ -59,16 +61,18 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
                                "description": description,
                                "extra": extra}, indent=2))
     print(f"APPROVAL_NEEDED {rid} :: {pattern_key} :: {description}", flush=True)
-    announce(f"{pattern_key}: {description}")
+    announce(f"Tahuti needs approval. {description}")
+    detail = (f"GOAL: {CURRENT_GOAL}\nLANE: {CURRENT_LANE}\n"
+              f"ACTION: {description}\nKEY: {pattern_key}")
     import subprocess
     try:
         p = subprocess.run(
             ["zenity", "--list", "--radiolist",
              "--title", "Tahuti approval",
-             "--text", f"{description}\n({pattern_key})",
+             "--text", detail,
              "--column", "", "--column", "Decision",
              "TRUE", "Approve once", "FALSE", "Approve session",
-             "FALSE", "Deny"],
+             "FALSE", "Approve always", "FALSE", "Deny"],
             capture_output=True, text=True, timeout=None,
             env={**os.environ, "DISPLAY": ":0"})
         answer = (p.stdout or "").strip().lower()
@@ -77,7 +81,7 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
     finally:
         req.unlink(missing_ok=True)
     mapping = {"approve once": "once", "approve session": "session",
-               "deny": "deny"}
+               "approve always": "always", "deny": "deny"}
     print(f"APPROVAL_ANSWER {rid} :: {answer or 'dismissed'}", flush=True)
     if not answer:
         return gate.Verdict.DENY  # closed with Esc = deny
@@ -118,6 +122,17 @@ def main() -> None:
         pass
     gate.set_explicit_callback(chat_callback)
     text = " ".join(sys.argv[1:]) or input("goal> ")
+    global CURRENT_GOAL, CURRENT_LANE
+    CURRENT_GOAL = text
+    try:
+        try:
+            from agent import route as _route
+        except ImportError:  # run as installed package
+            from tahuti.agent import route as _route
+        g = _route(text)
+        CURRENT_LANE = f"{g.lane} ({g.reason})"
+    except Exception:
+        pass
     print(f"GOAL :: {text}", flush=True)
     print("RESULT :: " + run_loop(text, executor), flush=True)
 
