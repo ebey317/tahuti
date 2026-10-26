@@ -1,8 +1,10 @@
 """Single-surface approval: one system notification carries the whole card.
 
-ask_approval(title, card) -> 'once' | 'session' | 'always' | 'deny'.
+ask_approval(title, card, timeout=...) -> 'once' | 'session' | 'always' | 'deny'.
 Four action buttons on the notification itself. No timeout, no second
 window. Closed/dismissed/monitor-EOF -> 'deny' (fail closed).
+The timeout parameter is kept for compatibility but is ignored: the card
+stays up until the owner answers.
 Pure stdlib; talks to org.freedesktop.Notifications via gdbus.
 """
 
@@ -24,10 +26,6 @@ CLOSE = ["gdbus", "call", "--session", "--dest",
 MON = ["gdbus", "monitor", "--session", "--dest",
        "org.freedesktop.Notifications", "--object-path",
        "/org/freedesktop/Notifications"]
-
-# Ignored cards auto-dismiss: answering is optional, deciding is not.
-# Expiry closes the card and returns 'deny' (fail closed).
-AUTO_DISMISS_SECS = int(os.environ.get("TAHUTI_APPROVAL_TIMEOUT", "120"))
 
 
 def _notify_id(title: str, card: str) -> int | None:
@@ -53,8 +51,13 @@ def announce_card(title: str, card: str) -> int | None:
     return _notify_id(title, card)
 
 
-def ask_approval(title: str, card: str,
-                 timeout: int = AUTO_DISMISS_SECS) -> str:
+def ask_approval(title: str, card: str, timeout: int | None = None) -> str:
+    """Block on the notification monitor until the owner answers.
+
+    The timeout argument is accepted for backward compatibility but is
+    ignored: approval notifications never self-dismiss.
+    """
+    del timeout  # ignored: cards stay up until answered
     nid = _notify_id(title, card)
     if nid is None:
         return "deny"
@@ -63,30 +66,11 @@ def ask_approval(title: str, card: str,
     except Exception:
         return "deny"
     assert mon.stdout is not None
-    import threading
-    expired = threading.Event()
-
-    def dismiss():
-        if expired.wait(timeout):
-            return
-        expired.set()
-        try:
-            subprocess.run(CLOSE + [f"uint32 {nid}"], capture_output=True,
-                           timeout=10, env=ENV)
-        except Exception:
-            pass
-        try:
-            mon.kill()
-        except Exception:
-            pass
-
-    threading.Thread(target=dismiss, daemon=True).start()
     try:
         for line in mon.stdout:
             if f"uint32 {nid}" not in line:
                 continue
             if "ActionInvoked" in line:
-                expired.set()
                 m = re.search(r"'(\w+)'", line)
                 key = m.group(1) if m else ""
                 verdict = key if key in ("once", "session", "always", "deny") else "deny"
@@ -97,12 +81,10 @@ def ask_approval(title: str, card: str,
                     pass
                 return verdict
             if "NotificationClosed" in line:
-                expired.set()
                 return "deny"
     except Exception:
         return "deny"
     finally:
-        expired.set()
         try:
             mon.kill()
         except Exception:
