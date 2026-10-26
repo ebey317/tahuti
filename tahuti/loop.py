@@ -1,0 +1,88 @@
+"""Tahuti agent loop — goal in, lane-routed tool turns out.
+
+Look → act → look against Muse Spark with the cua_* desktop tools.
+Hard cap MAX_STEPS turns. Every real action passes the shared approval
+gate (fails closed: no human present means DENY).
+
+Model policy lives in docs/models.md: spark-1.3 lead, 1.1/1.2 workers,
+wonder checker, reasoning_effort medium, max_tokens floor 500.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.request
+
+API = "https://api.meta.ai/v1/chat/completions"
+MODEL = os.environ.get("TAHUTI_MODEL", "muse-spark-1.3")
+MAX_STEPS = 5
+MAX_TOKENS = 500
+
+SYSTEM = (
+    "You operate a Linux desktop ONLY through the cua_* tools. "
+    "Never describe the host shell; the tools are the whole machine. "
+    "Emit tool calls with minimal commentary. "
+    "When the goal is visibly complete, reply DONE with one short line."
+)
+
+
+def _post(payload: dict) -> dict:
+    key = os.environ.get("MODEL_API_KEY", "")
+    req = urllib.request.Request(
+        API,
+        data=json.dumps(payload).encode(),
+        headers={"Authorization": f"Bearer {key}",
+                 "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.load(r)
+
+
+def run_loop(goal: str, executor) -> str:
+    """Run at most MAX_STEPS tool turns. executor(name, args) -> str."""
+    messages: list = [{"role": "system", "content": SYSTEM},
+                      {"role": "user", "content": goal}]
+    tools = [{"type": "function", "function": {
+        "name": t, "description": t,
+        "parameters": {"type": "object", "properties": {}}}}
+        for t in ("cua_screenshot", "cua_left_click", "cua_move_cursor",
+                  "cua_type_text", "cua_press_key", "cua_run_command")]
+    for _ in range(MAX_STEPS):
+        d = _post({"model": MODEL, "messages": messages, "tools": tools,
+                   "reasoning_effort": "medium", "max_tokens": MAX_TOKENS})
+        msg = d["choices"][0]["message"]
+        calls = msg.get("tool_calls") or []
+        if not calls:
+            return msg.get("content") or "(no reply)"
+        messages.append({"role": "assistant", "content": msg.get("content"),
+                         "tool_calls": calls})
+        for c in calls:
+            fn = c["function"]
+            try:
+                out = executor(fn["name"], json.loads(fn.get("arguments") or "{}"))
+            except Exception as e:  # executor faults never kill the loop
+                out = f"ERROR: {e}"
+            messages.append({"role": "tool", "tool_call_id": c["id"],
+                             "content": str(out)[:4000]})
+    return "(step cap reached — goal unfinished)"
+
+
+def main() -> None:
+    import sys
+    try:
+        from tahuti.agent import route
+    except ImportError:  # run as a file inside tahuti/
+        from agent import route
+    text = " ".join(sys.argv[1:]) or input("goal> ")
+    goal = route(text)
+    print(f"lane: {goal.lane} ({goal.reason})")
+
+    def stub(name, args):
+        return f"STUBBED {name} {args} (no desktop touched)"
+    print(run_loop(text, stub))
+
+
+if __name__ == "__main__":
+    main()
