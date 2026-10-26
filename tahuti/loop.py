@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.request
 
 API = "https://api.meta.ai/v1/chat/completions"
@@ -83,8 +84,13 @@ def run_loop(goal: str, executor) -> str:
                   "cua_type_text", "cua_press_key", "cua_run_command")]
     refused = 0
     for _ in range(MAX_STEPS):
-        d = _post({"model": MODEL, "messages": messages, "tools": tools,
-                   "reasoning_effort": "medium", "max_tokens": MAX_TOKENS})
+        try:
+            d = _post({"model": MODEL, "messages": messages, "tools": tools,
+                       "reasoning_effort": "medium", "max_tokens": MAX_TOKENS})
+        except urllib.error.URLError as e:
+            return f"(halted: API/connection failure — {e})"
+        except json.JSONDecodeError:
+            return "(halted: API returned invalid JSON)"
         msg = d["choices"][0]["message"]
         calls = msg.get("tool_calls") or []
         if not calls:
@@ -103,14 +109,20 @@ def run_loop(goal: str, executor) -> str:
                 text = text[:4000]
             messages.append({"role": "tool", "tool_call_id": c["id"],
                              "content": text})
-            # Never act blind: two consecutive refusals/errors ends the run
-            # instead of bumbling through remaining steps with no vision.
-            if text.startswith("ERROR:") or '"ok": false' in text:
+            # Parse tool result; any ok-is-not-True or error field is a failure.
+            failed = True
+            try:
+                parsed = json.loads(text)
+                if isinstance(parsed, dict) and parsed.get("ok") is True and "error" not in parsed:
+                    failed = False
+            except (json.JSONDecodeError, TypeError):
+                pass
+            if fn["name"] == "cua_screenshot":
+                refused = 0 if not failed else refused + 1
+            elif failed:
                 refused += 1
-                if refused >= 2:
-                    return "(halted: consecutive actions refused — not acting blind)"
-            else:
-                refused = 0
+            if refused >= 2:
+                return "(halted: consecutive actions refused — not acting blind)"
         messages = _trim_screenshots(messages)
     return "(step cap reached — goal unfinished)"
 
