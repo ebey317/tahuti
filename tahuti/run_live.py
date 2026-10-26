@@ -4,16 +4,19 @@ Usage (from repo root):
     set -a && source ~/.hermes/.env && set +a
     python3 tahuti/run_live.py "open the calculator app"
 
-Approval flow: every gated action publishes ~/.tahuti/approvals/<id>.req.json.
-The operator replies in chat (approve / deny / session); Hermes writes
-<id>.resp and the run continues. 60s timeout, timeout = DENY, any callback
-fault = DENY. Fail-closed always holds.
+Approval flow: every gated action publishes a .req.json under
+~/.tahuti/approvals/<run-id>/. The operator replies in chat
+(approve / deny / session); Hermes writes <id>.resp and the run
+continues. 60s timeout, timeout = DENY, any callback fault = DENY.
+Fail-closed always holds.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 import uuid
@@ -30,6 +33,7 @@ import approval_gate as gate  # noqa: E402
 from loop import run_loop  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
+RUN_DIR: Path | None = None
 CURRENT_GOAL = ""
 CURRENT_LANE = ""
 LANE_ROLES = {"muse-spark-1.3": "lead", "muse-spark-1.1": "worker",
@@ -45,7 +49,6 @@ def _lane_of(model: str) -> str:
 
 
 def announce(text: str) -> None:
-    import subprocess
     try:
         subprocess.run(["notify-send", "-u", "critical", "-a", "Tahuti",
                         "Tahuti needs approval", text],
@@ -60,12 +63,27 @@ def announce(text: str) -> None:
         pass
 
 
+def _atomic_write(path: Path, data: str) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(data)
+    tmp.rename(path)
+
+
+def _sweep_stale_dirs(parent: Path, max_age_s: float = 3600) -> None:
+    now = time.time()
+    for child in parent.iterdir():
+        if child.is_dir() and (now - child.stat().st_mtime) > max_age_s:
+            shutil.rmtree(child, ignore_errors=True)
+
+
 def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict":
     rid = uuid.uuid4().hex[:8]
-    req = APPROVAL_DIR / f"{rid}.req.json"
-    req.write_text(json.dumps({"pattern_key": pattern_key,
-                               "description": description,
-                               "extra": extra}, indent=2))
+    run_dir = RUN_DIR or APPROVAL_DIR
+    run_dir.mkdir(parents=True, exist_ok=True)
+    req = run_dir / f"{rid}.req.json"
+    _atomic_write(req, json.dumps({"pattern_key": pattern_key,
+                                   "description": description,
+                                   "extra": extra}, indent=2))
     print(f"APPROVAL_NEEDED {rid} :: {pattern_key} :: {description}", flush=True)
     announce(f"Tahuti needs approval. {description}")
     try:
@@ -79,7 +97,6 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
             f"HOW: {pattern_key}\n"
             f"DELEGATED TO: {_lane_of(os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1'))}")
     announce_card("Tahuti approval", card)  # detail ping, no reply needed
-    import subprocess
     try:
         p = subprocess.run(
             ["zenity", "--list", "--radiolist",
@@ -95,6 +112,18 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
         answer = ""
     finally:
         req.unlink(missing_ok=True)
+    if answer == "approve always":
+        try:
+            p2 = subprocess.run(
+                ["zenity", "--question",
+                 "--title", "Tahuti approval",
+                 "--text", "grant ALWAYS? this persists for the run"],
+                capture_output=True, text=True, timeout=None,
+                env={**os.environ, "DISPLAY": ":0"})
+            if p2.returncode != 0:
+                answer = "deny"
+        except Exception:
+            answer = "deny"
     mapping = {"approve once": "once", "approve session": "session",
                "approve always": "always", "deny": "deny"}
     print(f"APPROVAL_ANSWER {rid} :: {answer or 'dismissed'}", flush=True)
@@ -134,11 +163,12 @@ def executor(name: str, args: dict) -> str:
 
 
 def main() -> None:
+    global RUN_DIR
     APPROVAL_DIR.mkdir(parents=True, exist_ok=True)
-    for stale in APPROVAL_DIR.glob("*.req.json"):
-        stale.unlink(missing_ok=True)
-    for stale in APPROVAL_DIR.glob("*.resp"):
-        stale.unlink(missing_ok=True)
+    _sweep_stale_dirs(APPROVAL_DIR)
+    run_id = f"run-{uuid.uuid4().hex[:8]}-{int(time.time())}"
+    RUN_DIR = APPROVAL_DIR / run_id
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
     try:
         gate.clear_session_grants()
     except AttributeError:
