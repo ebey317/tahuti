@@ -84,7 +84,13 @@ def ask_approval(title: str, card: str,
                 expired.set()
                 m = re.search(r"'(\w+)'", line)
                 key = m.group(1) if m else ""
-                return key if key in ("once", "session", "always", "deny") else "deny"
+                verdict = key if key in ("once", "session", "always", "deny") else "deny"
+                try:  # close the card: a answered prompt must not linger
+                    subprocess.run(CLOSE + [f"uint32 {nid}"],
+                                   capture_output=True, timeout=10, env=ENV)
+                except Exception:
+                    pass
+                return verdict
             if "NotificationClosed" in line:
                 expired.set()
                 return "deny"
