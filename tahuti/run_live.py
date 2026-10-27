@@ -22,6 +22,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -46,6 +47,26 @@ LANE_ROLES = {"muse-spark-1.3": "lead", "muse-spark-1.1": "worker",
 SYS_PYTHON3 = "/usr/bin/python3"
 DIALOG_SCRIPT = HERE / "approve_dialog.py"
 APPROVAL_TIMEOUT = 120
+
+# Optional avatar-driven approval surface from master-ai-cli/ninja.
+# Loaded by absolute path so it works without relying on sys.path wiring.
+def _load_avatar_approval() -> Callable[[str, str], str] | None:
+    try:
+        import importlib.util
+
+        path = Path.home() / "master-ai-cli" / "ninja" / "avatar_approval.py"
+        spec = importlib.util.spec_from_file_location("ninja_avatar_approval", path)
+        if spec is None or spec.loader is None:
+            return None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.ask_avatar_approval
+    except Exception:
+        return None
+
+
+_ASK_AVATAR_APPROVAL = _load_avatar_approval()
+_VALID_VERDICTS = {"once", "session", "always", "deny"}
 
 
 def _ask_approval_subprocess(card: str) -> str:
@@ -124,10 +145,21 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
             f"HOW: {pattern_key}\n"
             f"DELEGATED TO: {_lane_of(os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1'))}")
     announce(card)
+    answer: str | None = None
     try:
-        answer = _ask_approval_subprocess(card)
-    except Exception:
-        answer = "deny"
+        if os.environ.get("TAHUTI_AVATAR_APPROVALS") == "1" and _ASK_AVATAR_APPROVAL is not None:
+            try:
+                answer = _ASK_AVATAR_APPROVAL(card, agent="tahuti")
+                if answer not in _VALID_VERDICTS:
+                    answer = None
+            except Exception as exc:
+                print(f"AVATAR_APPROVAL_ERROR :: {type(exc).__name__}: {exc}", flush=True)
+                answer = None
+        if answer is None:
+            try:
+                answer = _ask_approval_subprocess(card)
+            except Exception:
+                answer = "deny"
     finally:
         req.unlink(missing_ok=True)
     mapping = {"once": "once", "session": "session",
