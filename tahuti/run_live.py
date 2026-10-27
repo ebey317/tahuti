@@ -78,8 +78,10 @@ def _lane_of(model: str) -> str:
 
 
 def announce(text: str) -> None:
+    lines = max(1, len(text.splitlines()))
+    expire_ms = int(max(15000, min(120000, lines * 6000)))
     try:
-        subprocess.run(["notify-send", "-u", "normal", "-t", "10000", "-a", "Tahuti",
+        subprocess.run(["notify-send", "-u", "normal", "-t", str(expire_ms), "-a", "Tahuti",
                         "Tahuti needs approval", text],
                        timeout=10, check=False, env={**os.environ, "DISPLAY": ":0"})
     except Exception:
@@ -114,13 +116,13 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
                                    "description": description,
                                    "extra": extra}, indent=2))
     print(f"APPROVAL_NEEDED {rid} :: {pattern_key} :: {description}", flush=True)
-    announce(f"Tahuti needs approval. {description}")
     card = (f"WHO: Tahuti agent · {CURRENT_GOAL}\n"
             f"WHAT: {description}\n"
             f"WHERE: {CURRENT_LANE or 'foreground desktop'}\n"
             f"WHEN: now, step of a max-5 run\n"
             f"HOW: {pattern_key}\n"
             f"DELEGATED TO: {_lane_of(os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1'))}")
+    announce(card)
     try:
         answer = _ask_approval_subprocess(card)
     except Exception:
