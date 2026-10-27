@@ -86,17 +86,12 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
                                    "extra": extra}, indent=2))
     print(f"APPROVAL_NEEDED {rid} :: {pattern_key} :: {description}", flush=True)
     announce(f"Tahuti needs approval. {description}")
-    try:
-        from approve_notify import announce_card
-    except ImportError:
-        from tahuti.approve_notify import announce_card
     card = (f"WHO: Tahuti agent · {CURRENT_GOAL}\n"
             f"WHAT: {description}\n"
             f"WHERE: {CURRENT_LANE or 'foreground desktop'}\n"
             f"WHEN: now, step of a max-5 run\n"
             f"HOW: {pattern_key}\n"
             f"DELEGATED TO: {_lane_of(os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1'))}")
-    announce_card("Tahuti approval", card)  # detail ping, no reply needed
     try:
         p = subprocess.run(
             ["zenity", "--list", "--radiolist",
