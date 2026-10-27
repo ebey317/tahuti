@@ -77,11 +77,68 @@ def run_loop(goal: str, executor) -> str:
     """Run at most MAX_STEPS tool turns. executor(name, args) -> str."""
     messages: list = [{"role": "system", "content": SYSTEM},
                       {"role": "user", "content": goal}]
-    tools = [{"type": "function", "function": {
-        "name": t, "description": t,
-        "parameters": {"type": "object", "properties": {}}}}
-        for t in ("cua_screenshot", "cua_left_click", "cua_move_cursor",
-                  "cua_type_text", "cua_press_key", "cua_run_command")]
+    tools = [
+        {"type": "function", "function": {
+            "name": "cua_screenshot",
+            "description": "Capture the screen as a PNG, returned base64-encoded.",
+            "parameters": {"type": "object", "properties": {
+                "mode": {"type": "string", "enum": ["foreground", "background"], "description": "approval mode"},
+                "max_width": {"type": "integer", "description": "max width in pixels"},
+            }, "required": []},
+        }},
+        {"type": "function", "function": {
+            "name": "cua_left_click",
+            "description": "Left-click at (x, y) on the desktop.",
+            "parameters": {"type": "object", "properties": {
+                "x": {"type": "integer", "description": "x coordinate"},
+                "y": {"type": "integer", "description": "y coordinate"},
+                "mode": {"type": "string", "enum": ["foreground", "background"], "description": "approval mode"},
+            }, "required": ["x", "y"]},
+        }},
+        {"type": "function", "function": {
+            "name": "cua_right_click",
+            "description": "Right-click at (x, y) on the desktop.",
+            "parameters": {"type": "object", "properties": {
+                "x": {"type": "integer", "description": "x coordinate"},
+                "y": {"type": "integer", "description": "y coordinate"},
+                "mode": {"type": "string", "enum": ["foreground", "background"], "description": "approval mode"},
+            }, "required": ["x", "y"]},
+        }},
+        {"type": "function", "function": {
+            "name": "cua_move_cursor",
+            "description": "Move the pointer to (x, y) without clicking.",
+            "parameters": {"type": "object", "properties": {
+                "x": {"type": "integer", "description": "x coordinate"},
+                "y": {"type": "integer", "description": "y coordinate"},
+                "mode": {"type": "string", "enum": ["foreground", "background"], "description": "approval mode"},
+            }, "required": ["x", "y"]},
+        }},
+        {"type": "function", "function": {
+            "name": "cua_type_text",
+            "description": "Type text into the focused window.",
+            "parameters": {"type": "object", "properties": {
+                "text": {"type": "string", "description": "text to type"},
+                "delay_ms": {"type": "integer", "description": "delay between keystrokes in ms"},
+                "mode": {"type": "string", "enum": ["foreground", "background"], "description": "approval mode"},
+            }, "required": ["text"]},
+        }},
+        {"type": "function", "function": {
+            "name": "cua_press_key",
+            "description": "Press a named key (Return, Escape, Tab, ctrl+s, ...).",
+            "parameters": {"type": "object", "properties": {
+                "key": {"type": "string", "description": "key name"},
+                "mode": {"type": "string", "enum": ["foreground", "background"], "description": "approval mode"},
+            }, "required": ["key"]},
+        }},
+        {"type": "function", "function": {
+            "name": "cua_run_command",
+            "description": "Run a shell command on this machine.",
+            "parameters": {"type": "object", "properties": {
+                "command": {"type": "string", "description": "shell command"},
+                "mode": {"type": "string", "enum": ["foreground", "background"], "description": "approval mode"},
+            }, "required": ["command"]},
+        }},
+    ]
     refused = 0
     for _ in range(MAX_STEPS):
         try:
