@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE))
 
 import tahuti_desktop as desktop  # noqa: E402
 import approval_gate as gate  # noqa: E402
+import approve_dialog  # noqa: E402
 from loop import run_loop  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
@@ -93,34 +94,13 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
             f"HOW: {pattern_key}\n"
             f"DELEGATED TO: {_lane_of(os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1'))}")
     try:
-        p = subprocess.run(
-            ["zenity", "--list", "--radiolist",
-             "--title", "Tahuti approval",
-             "--text", card,
-             "--column", "", "--column", "Decision",
-             "TRUE", "Approve once", "FALSE", "Approve session",
-             "FALSE", "Approve always", "FALSE", "Deny"],
-            capture_output=True, text=True, timeout=None,
-            env={**os.environ, "DISPLAY": ":0"})
-        answer = (p.stdout or "").strip().lower()
+        answer = approve_dialog.ask_approval(card)
     except Exception:
-        answer = ""
+        answer = "deny"
     finally:
         req.unlink(missing_ok=True)
-    if answer == "approve always":
-        try:
-            p2 = subprocess.run(
-                ["zenity", "--question",
-                 "--title", "Tahuti approval",
-                 "--text", "grant ALWAYS? this persists for the run"],
-                capture_output=True, text=True, timeout=None,
-                env={**os.environ, "DISPLAY": ":0"})
-            if p2.returncode != 0:
-                answer = "deny"
-        except Exception:
-            answer = "deny"
-    mapping = {"approve once": "once", "approve session": "session",
-               "approve always": "always", "deny": "deny"}
+    mapping = {"once": "once", "session": "session",
+               "always": "always", "deny": "deny"}
     print(f"APPROVAL_ANSWER {rid} :: {answer or 'dismissed'}", flush=True)
     if not answer:
         return gate.Verdict.DENY  # closed with Esc = deny
