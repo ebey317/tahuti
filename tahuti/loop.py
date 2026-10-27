@@ -186,11 +186,13 @@ def run_loop(goal: str, executor) -> str:
             messages.append({"role": "tool", "tool_call_id": c["id"],
                              "content": text})
             # Parse tool result; any ok-is-not-True or error field is a failure.
+            # Screenshots carry no "ok" key — their "data" payload IS success.
             failed = True
             try:
                 parsed = json.loads(text)
-                if isinstance(parsed, dict) and parsed.get("ok") is True and "error" not in parsed:
-                    failed = False
+                if isinstance(parsed, dict) and "error" not in parsed:
+                    if parsed.get("ok") is True or parsed.get("data"):
+                        failed = False
             except (json.JSONDecodeError, TypeError):
                 pass
             if fn["name"] == "cua_screenshot":
