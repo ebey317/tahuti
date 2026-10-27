@@ -19,7 +19,12 @@ API = "https://api.meta.ai/v1/chat/completions"
 # Lane policy (docs/models.md): loop/code turns run on 1.1 (terse, cheap).
 # 1.3 is lead/merge only — never the loop default. Every call logs usage
 # so Meta spend is auditable (owner watches the $150).
-MODEL = os.environ.get("TAHUTI_MODEL", "muse-spark-1.1")
+MODEL_OVERRIDE = os.environ.get("TAHUTI_MODEL")
+MODELS = [
+    m.strip()
+    for m in os.environ.get("TAHUTI_MODELS", "muse-spark-1.1,muse-spark-1.2").split(",")
+    if m.strip()
+] or ["muse-spark-1.1"]
 MAX_STEPS = 5
 MAX_TOKENS = 500
 USAGE_LOG = os.environ.get("TAHUTI_USAGE_LOG", "usage.log")
@@ -32,7 +37,7 @@ SYSTEM = (
 )
 
 
-def _post(payload: dict) -> dict:
+def _post(payload: dict, model: str) -> dict:
     key = os.environ.get("MODEL_API_KEY", "")
     req = urllib.request.Request(
         API,
@@ -46,7 +51,7 @@ def _post(payload: dict) -> dict:
     try:  # spend audit: one line per call for the $150 watch
         u = body.get("usage", {})
         with open(USAGE_LOG, "a") as f:
-            f.write(json.dumps({"model": body.get("model", MODEL),
+            f.write(json.dumps({"model": body.get("model", model),
                                 "prompt": u.get("prompt_tokens"),
                                 "completion": u.get("completion_tokens"),
                                 "total": u.get("total_tokens")}) + "\n")
@@ -140,10 +145,11 @@ def run_loop(goal: str, executor) -> str:
         }},
     ]
     refused = 0
-    for _ in range(MAX_STEPS):
+    for turn in range(MAX_STEPS):
+        model = MODEL_OVERRIDE if MODEL_OVERRIDE else MODELS[turn % len(MODELS)]
         try:
-            d = _post({"model": MODEL, "messages": messages, "tools": tools,
-                       "reasoning_effort": "medium", "max_tokens": MAX_TOKENS})
+            d = _post({"model": model, "messages": messages, "tools": tools,
+                       "reasoning_effort": "medium", "max_tokens": MAX_TOKENS}, model)
         except urllib.error.URLError as e:
             return f"(halted: API/connection failure — {e})"
         except json.JSONDecodeError:
