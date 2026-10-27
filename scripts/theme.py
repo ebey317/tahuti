@@ -75,6 +75,16 @@ def next_theme(current: Theme) -> Theme:
     return THEMES[_BELT_ORDER[(idx + 1) % len(_BELT_ORDER)]]
 
 
+def text_on_accent(theme: Theme) -> str:
+    """Return a contrasting text color for drawing on top of the accent.
+
+    The white-belt background is light, so its primary text color is used.
+    All darker belts use their (dark) background color for legibility on
+    the bright accent.
+    """
+    return theme.text if theme.name == "white-belt" else theme.background
+
+
 def css(theme: Theme) -> str:
     """CSS block shared by the GTK overlays (slide keyboard / launcher)."""
     return (
@@ -84,7 +94,7 @@ def css(theme: Theme) -> str:
         "button.special { background-color: %s; color: %s; border-color: %s; }\n"
         "button.mode { background-color: %s; color: %s; border-color: %s; "
         "font-weight: bold; padding: 1px 7px; }\n"
-        "button.mode-active { background-color: %s; color: #0d0d12; "
+        "button.mode-active { background-color: %s; color: %s; "
         "border-color: %s; font-weight: bold; padding: 1px 7px; }\n"
         "button.pin { background-color: %s; color: %s; border-color: %s; }\n"
         ".shelf-title { color: %s; font-weight: bold; font-size: 9px; "
@@ -95,7 +105,7 @@ def css(theme: Theme) -> str:
         theme.border,
         theme.surface, theme.accent, theme.accent,
         theme.surface, theme.accent, theme.accent,
-        theme.accent, theme.accent,
+        theme.accent, text_on_accent(theme), theme.accent,
         theme.surface, theme.pin, theme.border,
         theme.accent,
     )

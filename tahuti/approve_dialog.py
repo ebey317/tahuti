@@ -50,63 +50,40 @@ except Exception as exc:
 # ── Theme (reuse the repo's 7-belt palette) ─────────────────────────
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-try:
-    from theme import BLACK_BELT, Theme, load_theme
-except Exception:
-    # Fallback black-belt palette so the dialog still imports if theme.py
-    # is ever missing or broken.
-    BLACK_BELT = None  # type: ignore
-
-    class Theme:  # type: ignore
-        def __init__(self, **kwargs):
-            for k, v in kwargs.items():
-                setattr(self, k, v)
-
-    def load_theme():  # type: ignore
-        return Theme(
-            name="black-belt",
-            background="#000000",
-            surface="#141416",
-            text="#fafafa",
-            text_secondary="#8e8e96",
-            accent="#ff3b30",
-            pin="#32d74b",
-            border="rgba(255,255,255,0.10)",
-        )
+from theme import Theme, load_theme
 
 
 def _build_css(theme: Theme) -> bytes:
-    accent = getattr(theme, "accent", "#ff3b30")
     return f"""
 window {{
-    background-color: {getattr(theme, 'background', '#000000')};
+    background-color: {theme.background};
 }}
 #panel {{
-    background-color: {getattr(theme, 'surface', '#141416')};
-    border: 2px solid {accent};
+    background-color: {theme.surface};
+    border: 2px solid {theme.accent};
     border-radius: 16px;
     padding: 18px;
 }}
 #title {{
-    color: {accent};
+    color: {theme.accent};
     font-family: monospace;
     font-size: 14px;
     font-weight: bold;
     margin-bottom: 8px;
 }}
 #card {{
-    color: {getattr(theme, 'text', '#fafafa')};
+    color: {theme.text};
     font-family: monospace;
     font-size: 12px;
     margin-bottom: 18px;
 }}
 #card label {{
-    color: {getattr(theme, 'text_secondary', '#8e8e96')};
+    color: {theme.text_secondary};
 }}
 button {{
-    background-color: {getattr(theme, 'surface', '#141416')};
-    color: {getattr(theme, 'text', '#fafafa')};
-    border: 1px solid {getattr(theme, 'border', 'rgba(255,255,255,0.10)')};
+    background-color: {theme.surface};
+    color: {theme.text};
+    border: 1px solid {theme.border};
     border-radius: 6px;
     font-family: monospace;
     font-size: 12px;
@@ -114,17 +91,17 @@ button {{
     margin: 4px;
 }}
 button:hover {{
-    background-color: {getattr(theme, 'border', 'rgba(255,255,255,0.10)')};
+    background-color: {theme.border};
 }}
 button.selected {{
-    background-color: {accent};
-    color: {getattr(theme, 'background', '#000000')};
-    border-color: {accent};
+    background-color: {theme.accent};
+    color: {theme.background};
+    border-color: {theme.accent};
 }}
 button.success {{
-    background-color: {getattr(theme, 'pin', '#32d74b')};
-    color: {getattr(theme, 'background', '#000000')};
-    border-color: {getattr(theme, 'pin', '#32d74b')};
+    background-color: {theme.pin};
+    color: {theme.background};
+    border-color: {theme.pin};
 }}
 """.encode()
 
