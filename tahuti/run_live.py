@@ -72,14 +72,14 @@ def _ask_approval_subprocess(card: str) -> str:
 def _lane_of(model: str) -> str:
     return f"{model} ({LANE_ROLES.get(model, 'unassigned')})"
 # No timeout: the prompt stays until the operator answers.
-# Announce = system notification (critical, persistent) + voice.
+# Announce = system notification (normal, 10s) + voice.
 # Decide = zenity radiolist: normal GTK window, needs no keyboard grab,
 # so it works even with the app launcher open. Esc/close = deny.
 
 
 def announce(text: str) -> None:
     try:
-        subprocess.run(["notify-send", "-u", "critical", "-a", "Tahuti",
+        subprocess.run(["notify-send", "-u", "normal", "-t", "10000", "-a", "Tahuti",
                         "Tahuti needs approval", text],
                        timeout=10, check=False, env={**os.environ, "DISPLAY": ":0"})
     except Exception:
