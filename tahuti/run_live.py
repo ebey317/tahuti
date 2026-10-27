@@ -18,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -30,7 +31,6 @@ sys.path.insert(0, str(HERE))
 
 import tahuti_desktop as desktop  # noqa: E402
 import approval_gate as gate  # noqa: E402
-import approve_dialog  # noqa: E402
 from loop import run_loop  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
@@ -39,6 +39,34 @@ CURRENT_GOAL = ""
 CURRENT_LANE = ""
 LANE_ROLES = {"muse-spark-1.3": "lead", "muse-spark-1.1": "worker",
               "muse-spark-1.2": "worker", "muse-wonder-1.0": "checker"}
+
+
+# System python3 (3.10 on this host) has python3-gi; the runtime python3 may not.
+SYS_PYTHON3 = "/usr/bin/python3"
+DIALOG_SCRIPT = HERE / "approve_dialog.py"
+APPROVAL_TIMEOUT = 120
+
+
+def _ask_approval_subprocess(card: str) -> str:
+    """Spawn the GTK dialog under the system python3; fail-closed."""
+    with tempfile.NamedTemporaryFile("w", suffix=".card", delete=False) as tmp:
+        tmp.write(card)
+        card_path = tmp.name
+    try:
+        proc = subprocess.run(
+            [SYS_PYTHON3, str(DIALOG_SCRIPT), "--ask", card_path],
+            capture_output=True,
+            text=True,
+            timeout=APPROVAL_TIMEOUT,
+            env={**os.environ, "DISPLAY": ":0"},
+        )
+        answer = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "deny"
+        return answer if answer in ("once", "session", "always", "deny") else "deny"
+    except Exception as exc:
+        print(f"APPROVAL_DIALOG_ERROR :: {type(exc).__name__}: {exc}", flush=True)
+        return "deny"
+    finally:
+        Path(card_path).unlink(missing_ok=True)
 
 
 def _lane_of(model: str) -> str:
@@ -94,7 +122,7 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
             f"HOW: {pattern_key}\n"
             f"DELEGATED TO: {_lane_of(os.environ.get('TAHUTI_MODEL', 'muse-spark-1.1'))}")
     try:
-        answer = approve_dialog.ask_approval(card)
+        answer = _ask_approval_subprocess(card)
     except Exception:
         answer = "deny"
     finally:

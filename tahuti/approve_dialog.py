@@ -343,9 +343,27 @@ def _selftest() -> int:
     return 0
 
 
+def _read_card(argv: list[str]) -> str:
+    """Read approval card from a file path in argv or from stdin."""
+    if len(argv) > 1:
+        path = Path(argv[1])
+        if path.is_file():
+            return path.read_text()
+    return sys.stdin.read()
+
+
+def _ask_cli(argv: list[str]) -> int:
+    """--ask entrypoint: read card, run dialog, print verdict to stdout."""
+    card = _read_card(argv)
+    print(ask_approval(card))
+    return 0
+
+
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         raise SystemExit(_selftest())
+    if "--ask" in sys.argv:
+        raise SystemExit(_ask_cli(sys.argv[sys.argv.index("--ask") + 1 :]))
     card = sys.argv[1] if len(sys.argv) > 1 else (
         "WHO: Tahuti agent\n"
         "WHAT: open calculator\n"
