@@ -1,0 +1,19 @@
+[Unit]
+Description=Tahuti headless goal-queue runner
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/elijah/projects/tahuti/tahuti/headless.py
+WorkingDirectory=/home/elijah/projects/tahuti
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+EnvironmentFile=-/home/elijah/.hermes/.env
+Restart=on-failure
+RestartSec=5
+
+# Runtime hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=false
+ReadWritePaths=/home/elijah/.tahuti /home/elijah/projects/tahuti
