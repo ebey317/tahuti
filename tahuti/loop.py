@@ -80,7 +80,20 @@ def _trim_screenshots(messages: list) -> list:
 
 def run_loop(goal: str, executor) -> str:
     """Run at most MAX_STEPS tool turns. executor(name, args) -> str."""
-    messages: list = [{"role": "system", "content": SYSTEM},
+    try:  # router verdict binds tool choice: visible goals act visibly
+        try:
+            from agent import route as _route
+        except ImportError:
+            from tahuti.agent import route as _route
+        _g = _route(goal)
+        lane_rule = (f" ROUTER VERDICT (binding): lane={_g.lane} ({_g.reason})."
+                     " Foreground/show-me goals must use visible tools only"
+                     " (screenshot, click, type, key, launch visible apps) —"
+                     " never background shell commands for visible results."
+                     " Background lane: shell commands only, no screenshots.")
+    except Exception:
+        lane_rule = ""
+    messages: list = [{"role": "system", "content": SYSTEM + lane_rule},
                       {"role": "user", "content": goal}]
     tools = [
         {"type": "function", "function": {
