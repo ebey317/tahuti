@@ -32,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import tahuti_desktop as desktop  # noqa: E402
 import approval_gate as gate  # noqa: E402
 from loop import run_loop  # noqa: E402
+import reply_router  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
 RUN_DIR: Path | None = None
@@ -192,7 +193,9 @@ def main() -> None:
     except Exception:
         pass
     print(f"GOAL :: {text}", flush=True)
-    print("RESULT :: " + run_loop(text, executor), flush=True)
+    result = run_loop(text, executor)
+    print("RESULT :: " + result, flush=True)
+    reply_router.deliver(result, CURRENT_GOAL, CURRENT_LANE)
 
 
 if __name__ == "__main__":
