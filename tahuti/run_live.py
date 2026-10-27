@@ -22,7 +22,6 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
-from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -48,24 +47,8 @@ SYS_PYTHON3 = "/usr/bin/python3"
 DIALOG_SCRIPT = HERE / "approve_dialog.py"
 APPROVAL_TIMEOUT = 120
 
-# Optional avatar-driven approval surface from master-ai-cli/ninja.
-# Loaded by absolute path so it works without relying on sys.path wiring.
-def _load_avatar_approval() -> Callable[[str, str], str] | None:
-    try:
-        import importlib.util
+AVATAR_SCRIPT = Path.home() / "master-ai-cli" / "ninja" / "avatar_approval.py"
 
-        path = Path.home() / "master-ai-cli" / "ninja" / "avatar_approval.py"
-        spec = importlib.util.spec_from_file_location("ninja_avatar_approval", path)
-        if spec is None or spec.loader is None:
-            return None
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod.ask_avatar_approval
-    except Exception:
-        return None
-
-
-_ASK_AVATAR_APPROVAL = _load_avatar_approval()
 _VALID_VERDICTS = {"once", "session", "always", "deny"}
 
 
@@ -86,6 +69,28 @@ def _ask_approval_subprocess(card: str) -> str:
         return answer if answer in ("once", "session", "always", "deny") else "deny"
     except Exception as exc:
         print(f"APPROVAL_DIALOG_ERROR :: {type(exc).__name__}: {exc}", flush=True)
+        return "deny"
+    finally:
+        Path(card_path).unlink(missing_ok=True)
+
+
+def _ask_avatar_subprocess(card: str) -> str:
+    """Spawn the Ninja avatar approval surface under /usr/bin/python3; fail-closed."""
+    with tempfile.NamedTemporaryFile("w", suffix=".card", delete=False) as tmp:
+        tmp.write(card)
+        card_path = tmp.name
+    try:
+        proc = subprocess.run(
+            [SYS_PYTHON3, str(AVATAR_SCRIPT), "--ask", card_path],
+            capture_output=True,
+            text=True,
+            timeout=APPROVAL_TIMEOUT,
+            env={**os.environ, "DISPLAY": ":0"},
+        )
+        answer = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "deny"
+        return answer if answer in _VALID_VERDICTS else "deny"
+    except Exception as exc:
+        print(f"AVATAR_APPROVAL_ERROR :: {type(exc).__name__}: {exc}", flush=True)
         return "deny"
     finally:
         Path(card_path).unlink(missing_ok=True)
@@ -147,9 +152,9 @@ def chat_callback(pattern_key: str, description: str, **extra) -> "gate.Verdict"
     announce(card)
     answer: str | None = None
     try:
-        if os.environ.get("TAHUTI_AVATAR_APPROVALS") == "1" and _ASK_AVATAR_APPROVAL is not None:
+        if os.environ.get("TAHUTI_AVATAR_APPROVALS") == "1":
             try:
-                answer = _ASK_AVATAR_APPROVAL(card, agent="tahuti")
+                answer = _ask_avatar_subprocess(card)
                 if answer not in _VALID_VERDICTS:
                     answer = None
             except Exception as exc:
