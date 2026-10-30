@@ -29,11 +29,34 @@ MAX_STEPS = 5
 MAX_TOKENS = 500
 USAGE_LOG = os.environ.get("TAHUTI_USAGE_LOG", "usage.log")
 
+def _load_capabilities() -> str:
+    """Return a one-line summary of this agent's tools, lanes, and policy."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(here, "capabilities.json")
+        with open(path, "r", encoding="utf-8") as f:
+            cap = json.load(f)
+        tool_names = [t["name"] for t in cap.get("tools", [])]
+        file_tool_names = [t["name"] for t in cap.get("file_tools", [])]
+        lane_lines = []
+        for lane in cap.get("lanes", []):
+            models = ", ".join(lane.get("models", [])) or "unassigned"
+            lane_lines.append(f"{lane['name']} ({models})")
+        policy = cap.get("delegation", {}).get("policy", "")
+        return (
+            f"CAPABILITIES: tools=[{', '.join(tool_names + file_tool_names)}]; "
+            f"lanes=[{'; '.join(lane_lines)}]; policy={policy}"
+        )
+    except Exception:
+        return ""
+
+
 SYSTEM = (
     "You operate a Linux desktop ONLY through the cua_* tools. "
     "Never describe the host shell; the tools are the whole machine. "
     "Emit tool calls with minimal commentary. "
-    "When the goal is visibly complete, reply DONE with one short line."
+    "When the goal is visibly complete, reply DONE with one short line. "
+    + _load_capabilities()
 )
 
 
