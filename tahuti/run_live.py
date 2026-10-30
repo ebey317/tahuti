@@ -41,6 +41,19 @@ CURRENT_LANE = ""
 LANE_ROLES = {"muse-spark-1.3": "lead", "muse-spark-1.1": "worker",
               "muse-spark-1.2": "worker", "muse-wonder-1.0": "checker"}
 
+def _active_model_readout() -> str:
+    try:
+        from tahuti.active_model import get_visible_readout
+        return get_visible_readout()["status_line"]
+    except Exception:
+        try:
+            p = Path.home() / ".master_ai_active_model"
+            raw = p.read_text().strip() if p.exists() else ""
+            return f"model={raw}" if raw else "model=auto"
+        except Exception:
+            return "model=auto"
+
+
 
 # System python3 (3.10 on this host) has python3-gi; the runtime python3 may not.
 SYS_PYTHON3 = "/usr/bin/python3"

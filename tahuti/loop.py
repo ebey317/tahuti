@@ -32,12 +32,39 @@ except ImportError:
         _resolve_lane = None  # type: ignore
         _HAS_ROUTING = False
 
-MODEL_OVERRIDE = os.environ.get("TAHUTI_MODEL")
+# ── SSOT: ~/.master_ai_active_model governs everything except capability-locks ──
+def _read_active_model_file() -> str:
+    try:
+        from tahuti.active_model import get_pinned_for_tahuti, get_raw  # type: ignore
+        return get_pinned_for_tahuti()
+    except Exception:
+        try:
+            from active_model import get_pinned_for_tahuti  # type: ignore
+            return get_pinned_for_tahuti()
+        except Exception:
+            pass
+    # Fallback inline read (no import)
+    try:
+        p = os.path.join(os.path.expanduser("~"), ".master_ai_active_model")
+        if os.path.exists(p):
+            with open(p, "r", encoding="utf-8", errors="ignore") as f:
+                raw = f.read().strip()
+            # Only Muse IDs are runnable by Tahuti
+            if raw.startswith("muse-"):
+                return raw
+    except Exception:
+        pass
+    return ""
+
+MODEL_OVERRIDE = os.environ.get("TAHUTI_MODEL") or _read_active_model_file() or None
 MODELS = [
     m.strip()
     for m in os.environ.get("TAHUTI_MODELS", ",".join(_ROUTING_MODELS)).split(",")
     if m.strip()
 ] or _ROUTING_MODELS
+# If pin exists and TAHUTI_MODELS not explicitly set, pin wins per owner law
+if MODEL_OVERRIDE and not os.environ.get("TAHUTI_MODELS"):
+    MODELS = [MODEL_OVERRIDE]
 MAX_STEPS = 5
 MAX_TOKENS = _ROUTING_MAX_TOKENS
 USAGE_LOG = os.environ.get("TAHUTI_USAGE_LOG", "usage.log")
