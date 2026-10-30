@@ -64,12 +64,24 @@ def _load_capabilities() -> str:
         return ""
 
 
+def _load_framework_fragment() -> str:
+    try:
+        try:
+            from tahuti.framework import system_prompt_fragment as _fw_frag
+        except ImportError:
+            from framework import system_prompt_fragment as _fw_frag
+        return _fw_frag()
+    except Exception:
+        return ""
+
+
 SYSTEM = (
     "You operate a Linux desktop ONLY through the cua_* tools. "
     "Never describe the host shell; the tools are the whole machine. "
     "Emit tool calls with minimal commentary. "
     "When the goal is visibly complete, reply DONE with one short line. "
     + _load_capabilities()
+    + _load_framework_fragment()
 )
 
 
