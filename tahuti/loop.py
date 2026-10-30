@@ -16,17 +16,30 @@ import urllib.error
 import urllib.request
 
 API = "https://api.meta.ai/v1/chat/completions"
-# Lane policy (docs/models.md): loop/code turns run on 1.1 (terse, cheap).
-# 1.3 is lead/merge only — never the loop default. Every call logs usage
-# so Meta spend is auditable (owner watches the $150).
+# Routing law lives in tahuti/routing.py; fallback preserves old behavior.
+try:
+    from tahuti.routing import MODELS as _ROUTING_MODELS, MAX_TOKENS as _ROUTING_MAX_TOKENS, TOKEN_FLOORS as _FLOORS, REASONING_EFFORT as _EFFORTS, resolve_lane as _resolve_lane  # type: ignore
+    _HAS_ROUTING = True
+except ImportError:
+    try:
+        from routing import MODELS as _ROUTING_MODELS, MAX_TOKENS as _ROUTING_MAX_TOKENS, TOKEN_FLOORS as _FLOORS, REASONING_EFFORT as _EFFORTS, resolve_lane as _resolve_lane  # type: ignore
+        _HAS_ROUTING = True
+    except ImportError:
+        _ROUTING_MODELS = ["muse-spark-1.1", "muse-spark-1.2"]
+        _ROUTING_MAX_TOKENS = 500
+        _FLOORS = {}
+        _EFFORTS = {}
+        _resolve_lane = None  # type: ignore
+        _HAS_ROUTING = False
+
 MODEL_OVERRIDE = os.environ.get("TAHUTI_MODEL")
 MODELS = [
     m.strip()
-    for m in os.environ.get("TAHUTI_MODELS", "muse-spark-1.1,muse-spark-1.2").split(",")
+    for m in os.environ.get("TAHUTI_MODELS", ",".join(_ROUTING_MODELS)).split(",")
     if m.strip()
-] or ["muse-spark-1.1"]
+] or _ROUTING_MODELS
 MAX_STEPS = 5
-MAX_TOKENS = 500
+MAX_TOKENS = _ROUTING_MAX_TOKENS
 USAGE_LOG = os.environ.get("TAHUTI_USAGE_LOG", "usage.log")
 
 def _load_capabilities() -> str:
@@ -183,9 +196,15 @@ def run_loop(goal: str, executor) -> str:
     refused = 0
     for turn in range(MAX_STEPS):
         model = MODEL_OVERRIDE if MODEL_OVERRIDE else MODELS[turn % len(MODELS)]
+        effort = _EFFORTS.get(model, "medium") if _HAS_ROUTING else "medium"
+        tokens = _FLOORS.get(model, MAX_TOKENS) if _HAS_ROUTING else MAX_TOKENS
+        if model == "muse-wonder-1.0":
+            tokens = max(tokens, 200)
+        else:
+            tokens = max(tokens, 500)
         try:
             d = _post({"model": model, "messages": messages, "tools": tools,
-                       "reasoning_effort": "medium", "max_tokens": MAX_TOKENS}, model)
+                       "reasoning_effort": effort, "max_tokens": tokens}, model)
         except urllib.error.URLError as e:
             return f"(halted: API/connection failure — {e})"
         except json.JSONDecodeError:
