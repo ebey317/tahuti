@@ -80,6 +80,30 @@ of any of them:
   (confirmed live 2026-07-21).
 - `scrot` for capture, `xdotool` for input, `ptt_pynput.py` for typing.
 
+## Framework handshake (startup)
+
+`tahuti/framework.py` reads the rest of the stack once at import and merges it
+into the loop's capabilities and system prompt:
+
+- **CLAF routing law** (`~/projects/claf/claf_config.py`) — the router the
+  whole stack consults. Tahuti reports the SENSEI `mode`, per-role model pins
+  (`role_model()`), the local provider, and enabled cloud peers. `describe()`
+  exposes env-key **names only, never values**.
+- **Sensei skill registry** (`~/master-ai-cli/scripts/skill_registry.py`,
+  imported package-style as `scripts.skill_registry` because it uses relative
+  imports), plus a filesystem fallback that accepts exactly what the registry
+  accepts: skill directories with a `skill.json` / `skill.yaml` manifest.
+  As of 2026-11-01 no skills are installed (`~/.sensei/skills` is empty), so
+  the list honestly reports zero.
+- **MCP catalog** (`~/.master_ai_mcp/servers.json`) and
+  **`tahuti/capabilities.json`** (lanes + tools). Malformed lane entries are
+  dropped instead of crashing every importer at module load.
+
+Degradation is loud, not silent: every loader failure collects in
+`framework.framework_errors()` and prints once to stderr at import. Sensei
+paths go onto `sys.path` temporarily and are removed again, so they can never
+shadow same-named Tahuti modules (Sensei has its own `routing.py`).
+
 ## Setup
 
 Register with OpenCode in `~/.config/opencode/opencode.json`:

@@ -68,7 +68,10 @@ def _load_skills() -> dict[str, Any]:
             if not skill_dir.is_dir() or skill_dir.name.startswith("."):
                 continue
             manifest = None
-            for mf_name in ("skill.json", "skill.yaml", "SKILL.md"):
+            # Mirror sensei's _try_load_skill exactly: only skill.json /
+            # skill.yaml count. Accepting SKILL.md here would advertise
+            # "skills" to the prompt that Sensei's registry would skip.
+            for mf_name in ("skill.json", "skill.yaml"):
                 fp = skill_dir / mf_name
                 if fp.exists():
                     manifest = mf_name

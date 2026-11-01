@@ -213,6 +213,18 @@ Most controller apps map a gamepad to keyboard keys and call it done. AI Control
 
 ---
 
+### Tahuti framework handshake
+
+Tahuti's directive-mode AI layer (see [`docs/tahuti.md`](docs/tahuti.md))
+reads the surrounding stack at startup via `tahuti/framework.py`: the CLAF
+routing law (`~/projects/claf/claf_config.py`), Sensei's skill registry, the
+shared MCP catalog, and `tahuti/capabilities.json`. Results merge into the
+agent's capabilities and system prompt. Loader failures print to stderr and
+are exposed via `framework.framework_errors()` — the handshake degrades
+loudly, never silently.
+
+---
+
 ## Voice bridge API
 
 Runs on `http://localhost:8002`.
