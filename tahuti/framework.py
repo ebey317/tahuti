@@ -18,11 +18,15 @@ ROOT = HERE.parent
 
 # Paths
 SENSEI_REPO = Path.home() / "master-ai-cli"
-SENSEI_SCRIPTS = SENSEI_REPO / "scripts"
 MCP_CATALOG = Path.home() / ".master_ai_mcp" / "servers.json"
 SENSEI_HOME_SKILLS = Path.home() / ".sensei" / "skills"
 OPTIONAL_SKILLS = Path.home() / "optional-skills"  # legacy location check
 # Sensei's skill registry logic scans home + project; we mirror it
+
+# Loader failures are collected here instead of dying silently. Printed once
+# at import and exposed via framework_errors() for diagnostics.
+load_errors: list[str] = []
+
 
 def _load_mcp_catalog() -> dict[str, Any]:
     try:
@@ -30,20 +34,27 @@ def _load_mcp_catalog() -> dict[str, Any]:
             return {}
         data = json.loads(MCP_CATALOG.read_text())
         return data.get("servers", {})
-    except Exception:
+    except Exception as e:
+        load_errors.append(f"mcp catalog: {e}")
         return {}
 
 def _load_skills() -> dict[str, Any]:
     """Scan Sensei skills via skill_registry if importable, else filesystem."""
     try:
-        sys.path.insert(0, str(SENSEI_SCRIPTS))
-        from skill_registry import scan_skills  # type: ignore
+        # skill_registry uses relative imports, so it must be imported as
+        # scripts.skill_registry with the repo ROOT on sys.path. The insert is
+        # temporary: leaving Sensei's tree on sys.path permanently can shadow
+        # same-named Tahuti modules (Sensei has its own routing.py).
+        sys.path.insert(0, str(SENSEI_REPO))
+        try:
+            from scripts.skill_registry import scan_skills  # type: ignore
 
-        cmds = scan_skills()
-        # scan_skills returns /name -> {description, path, source}
-        return cmds
-    except Exception:
-        pass
+            # scan_skills returns /name -> {description, path, source}
+            return scan_skills()
+        finally:
+            sys.path.remove(str(SENSEI_REPO))
+    except Exception as e:
+        load_errors.append(f"skills: skill_registry unavailable ({e}); using filesystem scan")
 
     # Fallback filesystem scan
     skills: dict[str, Any] = {}
@@ -73,7 +84,10 @@ def _load_routing_law() -> dict[str, Any]:
     # Try Sensei's routing_law
     try:
         sys.path.insert(0, str(SENSEI_REPO))
-        import routing_law as sensei_law  # type: ignore
+        try:
+            import routing_law as sensei_law  # type: ignore
+        finally:
+            sys.path.remove(str(SENSEI_REPO))
 
         law["sensei"] = {
             "lead_model": getattr(sensei_law, "LEAD_MODEL", None),
@@ -84,6 +98,7 @@ def _load_routing_law() -> dict[str, Any]:
         }
     except Exception as e:
         law["sensei_error"] = str(e)
+        load_errors.append(f"sensei routing_law: {e}")
 
     # Tahuti's own routing
     try:
@@ -123,6 +138,7 @@ def _load_routing_law() -> dict[str, Any]:
             }
         except Exception as e:
             law["tahuti_error"] = str(e)
+            load_errors.append(f"tahuti routing: {e}")
 
     return law
 
@@ -131,8 +147,8 @@ def _load_capabilities_json() -> dict[str, Any]:
         cap_path = HERE / "capabilities.json"
         if cap_path.exists():
             return json.loads(cap_path.read_text())
-    except Exception:
-        pass
+    except Exception as e:
+        load_errors.append(f"capabilities.json: {e}")
     return {}
 
 # ── Public surface ──────────────────────────────────────
@@ -161,11 +177,18 @@ for _n in _cap_tools + _mcp_tools:
 skills: list[str] = sorted(_skill_map.keys())
 
 # lanes: from capabilities.json + routing table keys
-_lanes_cap = [_lane.get("name") for _lane in _cap.get("lanes", [])]
+# Malformed entries (missing/non-string names) are dropped: a single bad lane
+# in capabilities.json must not TypeError-crash every importer at module load.
+_lanes_cap = [
+    _lane.get("name")
+    for _lane in _cap.get("lanes", [])
+    if isinstance(_lane, dict) and isinstance(_lane.get("name"), str)
+]
 _lanes_routing = []
 for src in ("sensei", "tahuti"):
     tbl = _routing.get(src, {}).get("model_table", {})
-    _lanes_routing.extend(tbl.keys())
+    if isinstance(tbl, dict):
+        _lanes_routing.extend(k for k in tbl if isinstance(k, str))
 lanes: list[str] = sorted(set(_lanes_cap + _lanes_routing))
 
 # Full raw exposure
@@ -173,6 +196,18 @@ mcp_servers: dict[str, Any] = _mcp_servers
 skill_map: dict[str, Any] = _skill_map
 routing_law: dict[str, Any] = _routing
 capabilities_raw: dict[str, Any] = _cap
+
+# Surface degradation once at import; silent empty results hid a broken
+# skill-registry import and a missing sensei routing_law for weeks.
+if load_errors:
+    print("[tahuti.framework] handshake degraded:", file=sys.stderr)
+    for _err in load_errors:
+        print(f"  - {_err}", file=sys.stderr)
+
+
+def framework_errors() -> list[str]:
+    """Loader failures collected at import time (empty = full handshake)."""
+    return list(load_errors)
 
 def system_prompt_fragment() -> str:
     """Compact fragment to merge into SYSTEM prompt."""
