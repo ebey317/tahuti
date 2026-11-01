@@ -47,14 +47,14 @@ def _email_kind(goal: str) -> str:
 def classify(result: str, goal: str, lane: str) -> str:
     """Return one of: voice, email-business, email-personal."""
     g = (goal or result or "").lower()
-    l = (lane or "").lower()
+    lane_l = (lane or "").lower()
 
     # Visible / interactive / mutation lanes need immediate voice feedback.
-    if any(tag in l for tag in ("foreground", "system-change", "real-chrome")):
+    if any(tag in lane_l for tag in ("foreground", "system-change", "real-chrome")):
         return "voice"
 
     # Background work that produced text is delivered as email by default.
-    if "background" in l:
+    if "background" in lane_l:
         return f"email-{_email_kind(g)}"
 
     # Fallback: explicit email/draft language -> email, otherwise voice.

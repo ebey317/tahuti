@@ -18,11 +18,19 @@ import urllib.request
 API = "https://api.meta.ai/v1/chat/completions"
 # Routing law lives in tahuti/routing.py; fallback preserves old behavior.
 try:
-    from tahuti.routing import MODELS as _ROUTING_MODELS, MAX_TOKENS as _ROUTING_MAX_TOKENS, TOKEN_FLOORS as _FLOORS, REASONING_EFFORT as _EFFORTS, resolve_lane as _resolve_lane  # type: ignore
+    from tahuti.routing import MAX_TOKENS as _ROUTING_MAX_TOKENS
+    from tahuti.routing import MODELS as _ROUTING_MODELS  # type: ignore
+    from tahuti.routing import REASONING_EFFORT as _EFFORTS
+    from tahuti.routing import TOKEN_FLOORS as _FLOORS
+    from tahuti.routing import resolve_lane as _resolve_lane
     _HAS_ROUTING = True
 except ImportError:
     try:
-        from routing import MODELS as _ROUTING_MODELS, MAX_TOKENS as _ROUTING_MAX_TOKENS, TOKEN_FLOORS as _FLOORS, REASONING_EFFORT as _EFFORTS, resolve_lane as _resolve_lane  # type: ignore
+        from routing import MAX_TOKENS as _ROUTING_MAX_TOKENS
+        from routing import MODELS as _ROUTING_MODELS  # type: ignore
+        from routing import REASONING_EFFORT as _EFFORTS
+        from routing import TOKEN_FLOORS as _FLOORS
+        from routing import resolve_lane as _resolve_lane
         _HAS_ROUTING = True
     except ImportError:
         _ROUTING_MODELS = ["muse-spark-1.1", "muse-spark-1.2"]
@@ -35,7 +43,7 @@ except ImportError:
 # ── SSOT: ~/.master_ai_active_model governs everything except capability-locks ──
 def _read_active_model_file() -> str:
     try:
-        from tahuti.active_model import get_pinned_for_tahuti, get_raw  # type: ignore
+        from tahuti.active_model import get_pinned_for_tahuti  # type: ignore
         return get_pinned_for_tahuti()
     except Exception:
         try:

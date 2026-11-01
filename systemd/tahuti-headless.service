@@ -4,10 +4,11 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /home/elijah/projects/tahuti/tahuti/headless.py
-WorkingDirectory=/home/elijah/projects/tahuti
-Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-EnvironmentFile=-/home/elijah/.hermes/.env
+Environment=AI_CONTROLLER_DIR=%h/ai-controller
+EnvironmentFile=%h/.config/ai-controller/config.env
+EnvironmentFile=-%h/.hermes/.env
+ExecStart=%h/ai-controller/.venv/bin/python3 %h/ai-controller/tahuti/headless.py
+WorkingDirectory=%h/ai-controller
 Restart=on-failure
 RestartSec=5
 
@@ -16,4 +17,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=false
-ReadWritePaths=/home/elijah/.tahuti /home/elijah/projects/tahuti
+ReadWritePaths=%h/.tahuti %h/ai-controller
+
+[Install]
+WantedBy=default.target

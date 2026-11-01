@@ -29,10 +29,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(Path.home() / "master-ai-cli" / "scripts"))
 sys.path.insert(0, str(HERE))
 
-import tahuti_desktop as desktop  # noqa: E402
 import approval_gate as gate  # noqa: E402
-from loop import run_loop  # noqa: E402
 import reply_router  # noqa: E402
+import tahuti_desktop as desktop  # noqa: E402
+from loop import run_loop  # noqa: E402
 
 APPROVAL_DIR = Path.home() / ".tahuti" / "approvals"
 RUN_DIR: Path | None = None

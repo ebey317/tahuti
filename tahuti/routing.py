@@ -9,6 +9,7 @@ Owner's law:
 - 1.3 stood down except lead session
 """
 from __future__ import annotations
+
 from itertools import cycle
 from typing import Literal
 

@@ -13,7 +13,6 @@ import ast
 import json
 import re
 from pathlib import Path
-from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 RUNNER = Path.home() / "ai-controller" / "scripts" / "tahuti_goal_runner.py"

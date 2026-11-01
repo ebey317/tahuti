@@ -6,12 +6,9 @@ from datetime import datetime
 from pathlib import Path
 
 from odf import opendocument
-from odf.draw import Frame, TextBox
 from odf.style import (
     Footer,
-    FooterStyle,
     Header,
-    HeaderStyle,
     MasterPage,
     PageLayout,
     PageLayoutProperties,
@@ -19,8 +16,7 @@ from odf.style import (
     Style,
     TextProperties,
 )
-from odf.text import P, Span
-
+from odf.text import P
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "tahuti" / "templates"
@@ -87,7 +83,10 @@ def _make_template(name: str, header_title: str, header_sub: str,
     out = TEMPLATES / f"{name}.ott"
     doc.save(str(out))
     # Patch mimetype inside the zip to be a template.
-    import zipfile, tempfile, shutil, os
+    import os
+    import shutil
+    import tempfile
+    import zipfile
     tmp_dir = tempfile.mkdtemp()
     with zipfile.ZipFile(out, 'r') as zin:
         zin.extractall(tmp_dir)
@@ -97,7 +96,7 @@ def _make_template(name: str, header_title: str, header_sub: str,
     tmp_zip = out.with_suffix('.ott.tmp')
     with zipfile.ZipFile(tmp_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
         zf.writestr('mimetype', mimetype_path.read_text(), zipfile.ZIP_STORED)
-        for root, dirs, files in os.walk(tmp_dir):
+        for root, _dirs, files in os.walk(tmp_dir):
             for f in files:
                 fp = Path(root) / f
                 rel = fp.relative_to(tmp_dir).as_posix()

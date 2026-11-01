@@ -50,7 +50,7 @@ except Exception as exc:
 # ── Theme (reuse the repo's 7-belt palette) ─────────────────────────
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from theme import Theme, load_theme
+from theme import Theme, load_theme  # noqa: E402
 
 
 def _build_css(theme: Theme) -> bytes:

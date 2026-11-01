@@ -88,12 +88,12 @@ def _load_routing_law() -> dict[str, Any]:
     # Tahuti's own routing
     try:
         from tahuti.routing import (  # type: ignore
-            LEAD_MODEL,
             CHECKER_MODEL,
-            WORKER_MODELS,
+            LEAD_MODEL,
             MODEL_TABLE,
             ROLES,
             ROTATION_POLICY,
+            WORKER_MODELS,
         )
 
         law["tahuti"] = {
@@ -106,7 +106,13 @@ def _load_routing_law() -> dict[str, Any]:
         }
     except Exception:
         try:
-            from routing import LEAD_MODEL, CHECKER_MODEL, WORKER_MODELS, MODEL_TABLE, ROLES  # type: ignore
+            from routing import (  # type: ignore
+                CHECKER_MODEL,
+                LEAD_MODEL,
+                MODEL_TABLE,
+                ROLES,
+                WORKER_MODELS,
+            )
 
             law["tahuti"] = {
                 "lead_model": LEAD_MODEL,
@@ -155,7 +161,7 @@ for _n in _cap_tools + _mcp_tools:
 skills: list[str] = sorted(_skill_map.keys())
 
 # lanes: from capabilities.json + routing table keys
-_lanes_cap = [l.get("name") for l in _cap.get("lanes", [])]
+_lanes_cap = [_lane.get("name") for _lane in _cap.get("lanes", [])]
 _lanes_routing = []
 for src in ("sensei", "tahuti"):
     tbl = _routing.get(src, {}).get("model_table", {})

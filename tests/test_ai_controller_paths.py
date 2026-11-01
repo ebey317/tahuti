@@ -31,4 +31,4 @@ def test_ai_controller_dir_falls_back_to_parent():
     """Without env var, ai_controller_dir() resolves to the repo root."""
     path = ai_controller_dir()
     assert os.path.isdir(path)
-    assert Path(path).resolve().name == "ai-controller"
+    assert Path(path).resolve().name == "tahuti"

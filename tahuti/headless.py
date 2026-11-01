@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sys
 import time
@@ -16,9 +15,9 @@ sys.path.insert(0, str(Path.home() / "master-ai-cli" / "scripts"))
 sys.path.insert(0, str(HERE))
 
 import reply_router  # noqa: E402
+import run_live  # noqa: E402
 from agent import route  # noqa: E402
 from loop import run_loop  # noqa: E402
-import run_live  # noqa: E402
 
 GOALS = Path.home() / ".tahuti" / "goals"
 PARK_DIR = Path.home() / ".tahuti" / "parked"

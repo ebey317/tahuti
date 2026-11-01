@@ -21,6 +21,7 @@ SERVICES=(
     ai-slide-keyboard.service
     a-button-double-tap-enter.service
     gip-audio-watchdog.service
+    tahuti-headless.service
 )
 
 echo "======================================"
