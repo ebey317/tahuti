@@ -18,6 +18,9 @@ ROOT = HERE.parent
 
 # Paths
 SENSEI_REPO = Path.home() / "master-ai-cli"
+# Sensei's routing law is CLAF (~/projects/claf/claf_config.py) — the router
+# the whole stack consults: SENSEI mode, role pins, provider pool, tiers.
+CLAF_REPO = Path.home() / "projects" / "claf"
 MCP_CATALOG = Path.home() / ".master_ai_mcp" / "servers.json"
 SENSEI_HOME_SKILLS = Path.home() / ".sensei" / "skills"
 OPTIONAL_SKILLS = Path.home() / "optional-skills"  # legacy location check
@@ -81,24 +84,28 @@ def _load_skills() -> dict[str, Any]:
 def _load_routing_law() -> dict[str, Any]:
     """Load routing_law from Sensei then Tahuti (Sensei wins if both)."""
     law: dict[str, Any] = {}
-    # Try Sensei's routing_law
+    # Sensei's routing law = CLAF's claf_config (mode, role pins, provider pool)
     try:
-        sys.path.insert(0, str(SENSEI_REPO))
+        sys.path.insert(0, str(CLAF_REPO))
         try:
-            import routing_law as sensei_law  # type: ignore
+            import claf_config  # type: ignore
         finally:
-            sys.path.remove(str(SENSEI_REPO))
+            sys.path.remove(str(CLAF_REPO))
 
+        summary = claf_config.describe()
         law["sensei"] = {
-            "lead_model": getattr(sensei_law, "LEAD_MODEL", None),
-            "checker_model": getattr(sensei_law, "CHECKER_MODEL", None),
-            "worker_models": getattr(sensei_law, "WORKER_MODELS", []),
-            "model_table": getattr(sensei_law, "MODEL_TABLE", {}),
-            "roles": getattr(sensei_law, "ROLES", {}),
+            "source": "claf/claf_config.py",
+            "mode": summary.get("mode"),
+            "roles": {
+                _r: claf_config.role_model(_r)
+                for _r in sorted(claf_config.VALID_ROLES)
+            },
+            "local_provider": summary.get("local_provider"),
+            "cloud_peers_enabled": summary.get("cloud_peers_enabled", []),
         }
     except Exception as e:
         law["sensei_error"] = str(e)
-        load_errors.append(f"sensei routing_law: {e}")
+        load_errors.append(f"sensei routing law (claf): {e}")
 
     # Tahuti's own routing
     try:
@@ -218,11 +225,24 @@ def system_prompt_fragment() -> str:
         parts.append(f"sensei_skills=[{', '.join(skills[:30])}]")
     if lanes:
         parts.append(f"lanes=[{', '.join(lanes)}]")
-    # routing hint
-    lead = _routing.get("sensei", {}).get("lead_model") or _routing.get("tahuti", {}).get("lead_model", "")
-    workers = _routing.get("sensei", {}).get("worker_models") or _routing.get("tahuti", {}).get("worker_models", [])
+    # routing hint — sensei side reports CLAF's actual surface (mode/roles/pool)
+    sensei = _routing.get("sensei", {})
+    if sensei:
+        pinned = [f"{r}={m}" for r, m in sensei.get("roles", {}).items() if m]
+        hint = f"sensei_routing: mode={sensei.get('mode')}"
+        if sensei.get("local_provider"):
+            hint += f" local={sensei['local_provider']}"
+        if sensei.get("cloud_peers_enabled"):
+            hint += f" cloud={','.join(sensei['cloud_peers_enabled'])}"
+        if pinned:
+            hint += f" roles[{', '.join(pinned)}]"
+        parts.append(hint)
+    lead = _routing.get("tahuti", {}).get("lead_model", "")
+    workers = _routing.get("tahuti", {}).get("worker_models", []) or []
     if lead or workers:
-        parts.append(f"routing: lead={lead} workers={','.join(workers)}")
+        parts.append(
+            f"tahuti_routing: lead={lead} workers={','.join(str(w) for w in workers if w)}"
+        )
     # MCP servers enabled
     enabled_servers = [k for k, v in _mcp_servers.items() if v.get("enabled")]
     if enabled_servers:
