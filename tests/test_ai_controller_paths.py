@@ -31,4 +31,8 @@ def test_ai_controller_dir_falls_back_to_parent():
     """Without env var, ai_controller_dir() resolves to the repo root."""
     path = ai_controller_dir()
     assert os.path.isdir(path)
-    assert Path(path).resolve().name == "tahuti"
+    # Checkout/archive/install dir names vary (tahuti, tahuti-1.1.0,
+    # ai-controller): assert the resolved root is the real product tree.
+    root = Path(path).resolve()
+    assert (root / "VERSION").is_file()
+    assert (root / "tahuti").is_dir()
