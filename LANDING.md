@@ -1,4 +1,4 @@
-:video_game: **AI Controller** — Couch Computing, Voice-First
+:video_game: **Tahuti** — Couch Computing, Voice-First
 ============================================================
 
 **Talk to your computer from the couch. No keyboard. No mouse. Just a controller and headphones.**
@@ -36,7 +36,7 @@ At the base tier, the computer **listens and types**. It does not talk back.
 
 ## Get It
 
-- **$30 one-time** — base AI Controller
+- **$30 one-time** — base Tahuti
 - **Voice level-up** — sold separately
 - **Dictation level-up** — sold separately
 - **Power level-up** — voice + dictation bundle

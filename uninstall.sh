@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# AI Controller — Uninstall Script
+# Tahuti — Uninstall Script
 # Run: bash uninstall.sh
-# Completely removes AI Controller from your system.
+# Completely removes Tahuti from your system.
 
 set -euo pipefail
 
@@ -13,12 +13,12 @@ AUTOSTART_DIR="$HOME/.config/autostart"
 ANTIMICROX_DIR="$HOME/.config/antimicrox"
 
 echo "======================================"
-echo "  AI Controller — Uninstaller"
+echo "  Tahuti — Uninstaller"
 echo "======================================"
 echo ""
 
 # Confirm before proceeding
-read -rp "This will completely remove AI Controller from your system. Continue? [y/N] " confirm
+read -rp "This will completely remove Tahuti from your system. Continue? [y/N] " confirm
 if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
     echo "Aborted."
     exit 0
@@ -62,7 +62,7 @@ echo "======================================"
 echo "  UNINSTALL COMPLETE"
 echo "======================================"
 echo ""
-echo "AI Controller has been removed from your system."
+echo "Tahuti has been removed from your system."
 echo ""
 echo "Optional cleanup (manual):"
 echo "  - Remove xpad blacklist: sudo rm /etc/modprobe.d/xone-blacklist.conf && rebuild your initramfs"

@@ -1,8 +1,8 @@
-# AI Controller for Linux
+# Tahuti for Linux
 
-> **Control your entire Linux desktop with an Xbox controller.** Push-to-talk dictation, floating keyboard, mouse, scroll, and HUD overlay — built for couch use, bed use, and limited mobility.
+> **Tahuti is a voice-driven Linux desktop agent.** Control your entire desktop with an Xbox controller — push-to-talk dictation, floating keyboard, mouse, scroll, HUD overlay — plus a directive mode where a vision model sees your screen and carries out spoken tasks. Built for couch use, bed use, and limited mobility.
 
-[![Version](https://img.shields.io/badge/Version-1.0.0-brightgreen.svg)](https://github.com/ebey317/ai-controller/releases/tag/v1.0.0)
+[![Version](https://img.shields.io/badge/Version-1.1.0-brightgreen.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/Platform-Linux-blue.svg)]()
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
@@ -10,9 +10,9 @@
 
 ---
 
-## What is AI Controller?
+## What is Tahuti?
 
-AI Controller turns a **wired Xbox Series X/S controller** into a complete keyboard + mouse + voice input device for Linux.
+Tahuti turns a **wired Xbox Series X/S controller** into a complete keyboard + mouse + voice input device for Linux, and adds an agent mode: give it a spoken directive and a vision model drives the real desktop to complete it, with a human approval gate on every action.
 
 It is a real, daily-used accessibility product — not a prototype. Plug in the controller, put on headphones, and run your whole desktop without touching a physical keyboard or mouse.
 
@@ -37,15 +37,15 @@ It is a real, daily-used accessibility product — not a prototype. Plug in the 
 - **Voice-first users** — people who prefer dictation over typing.
 - **Anyone who wants to run Linux from a controller** — HTPC setups, living-room PCs, etc.
 
-> *This is not another "download this instead of that" app. AI Controller does something most people don't have at all: a controller-native desktop experience with voice control.*
+> *This is not another "download this instead of that" app. Tahuti does something most people don't have at all: a controller-native desktop experience with voice control.*
 
 ---
 
 ## Quick start
 
 ```bash
-git clone https://github.com/ebey317/ai-controller.git
-cd ai-controller
+git clone <this-repo-url> tahuti
+cd tahuti
 bash install.sh
 ```
 
@@ -72,7 +72,7 @@ sudo apt install python3-gi gir1.2-gtk-3.0
 ## Try it
 
 ```bash
-# Open the launcher (or click the AI Controller desktop icon)
+# Open the launcher (or click the Tahuti desktop icon)
 python3 scripts/ai-controller-launcher.py
 ```
 
@@ -137,13 +137,13 @@ python3 scripts/ai-controller-launcher.py
 *Living room HTPC setup — no keyboard or mouse in sight.*
 
 ![Full system view](media/demo/snapshots/snapshot_06_001109_52.png)
-*Complete AI Controller stack: controller, voice bridge, keyboard, HUD, systemd services.*
+*Complete Tahuti stack: controller, voice bridge, keyboard, HUD, systemd services.*
 
 ---
 
 ## What makes it different?
 
-Most controller apps map a gamepad to keyboard keys and call it done. AI Controller is built around **voice as a first-class input method**:
+Most controller apps map a gamepad to keyboard keys and call it done. Tahuti is built around **voice as a first-class input method**:
 
 - Dictation is triggered like a walkie-talkie — hold RT, talk, release.
 - The floating keyboard has **style modes** (Pro, Cursive, Casual, Bold, Old English) and **pinned snippets**.
@@ -217,7 +217,7 @@ Most controller apps map a gamepad to keyboard keys and call it done. AI Control
 
 Tahuti's directive-mode AI layer (see [`docs/tahuti.md`](docs/tahuti.md))
 reads the surrounding stack at startup via `tahuti/framework.py`: the CLAF
-routing law (`~/projects/claf/claf_config.py`), Sensei's skill registry, the
+routing law (`~/projects/claf/claf_config.py`, optional — Tahuti runs standalone on its own routing law in `tahuti/routing.py`), Sensei's skill registry, the
 shared MCP catalog, and `tahuti/capabilities.json`. Results merge into the
 agent's capabilities and system prompt. Loader failures print to stderr and
 are exposed via `framework.framework_errors()` — the handshake degrades

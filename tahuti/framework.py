@@ -17,9 +17,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
 # Paths
+# Optional Sensei/CLAF integration. On the developer's full stack these
+# repos exist and enrich the prompt; on a standalone buyer install they
+# are absent and Tahuti runs on its own routing law (tahuti/routing.py).
+# Absence is normal standalone operation, not a load error.
 SENSEI_REPO = Path.home() / "master-ai-cli"
-# Sensei's routing law is CLAF (~/projects/claf/claf_config.py) — the router
-# the whole stack consults: SENSEI mode, role pins, provider pool, tiers.
 CLAF_REPO = Path.home() / "projects" / "claf"
 MCP_CATALOG = Path.home() / ".master_ai_mcp" / "servers.json"
 SENSEI_HOME_SKILLS = Path.home() / ".sensei" / "skills"
@@ -43,6 +45,8 @@ def _load_mcp_catalog() -> dict[str, Any]:
 
 def _load_skills() -> dict[str, Any]:
     """Scan Sensei skills via skill_registry if importable, else filesystem."""
+    if not SENSEI_REPO.exists():
+        return {}  # standalone install: no Sensei registry to scan
     try:
         # skill_registry uses relative imports, so it must be imported as
         # scripts.skill_registry with the repo ROOT on sys.path. The insert is
@@ -87,28 +91,30 @@ def _load_skills() -> dict[str, Any]:
 def _load_routing_law() -> dict[str, Any]:
     """Load routing_law from Sensei then Tahuti (Sensei wins if both)."""
     law: dict[str, Any] = {}
-    # Sensei's routing law = CLAF's claf_config (mode, role pins, provider pool)
-    try:
-        sys.path.insert(0, str(CLAF_REPO))
+    # Sensei's routing law = CLAF's claf_config (mode, role pins, provider pool).
+    # Optional: skipped silently when CLAF is not installed (standalone mode).
+    if CLAF_REPO.exists():
         try:
-            import claf_config  # type: ignore
-        finally:
-            sys.path.remove(str(CLAF_REPO))
+            sys.path.insert(0, str(CLAF_REPO))
+            try:
+                import claf_config  # type: ignore
+            finally:
+                sys.path.remove(str(CLAF_REPO))
 
-        summary = claf_config.describe()
-        law["sensei"] = {
-            "source": "claf/claf_config.py",
-            "mode": summary.get("mode"),
-            "roles": {
-                _r: claf_config.role_model(_r)
-                for _r in sorted(claf_config.VALID_ROLES)
-            },
-            "local_provider": summary.get("local_provider"),
-            "cloud_peers_enabled": summary.get("cloud_peers_enabled", []),
-        }
-    except Exception as e:
-        law["sensei_error"] = str(e)
-        load_errors.append(f"sensei routing law (claf): {e}")
+            summary = claf_config.describe()
+            law["sensei"] = {
+                "source": "claf/claf_config.py",
+                "mode": summary.get("mode"),
+                "roles": {
+                    _r: claf_config.role_model(_r)
+                    for _r in sorted(claf_config.VALID_ROLES)
+                },
+                "local_provider": summary.get("local_provider"),
+                "cloud_peers_enabled": summary.get("cloud_peers_enabled", []),
+            }
+        except Exception as e:
+            law["sensei_error"] = str(e)
+            load_errors.append(f"sensei routing law (claf): {e}")
 
     # Tahuti's own routing
     try:

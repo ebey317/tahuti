@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# AI Controller — Consumer installer
+# Tahuti — Consumer installer
 # Run: bash install.sh
-# Sets up a standalone, reboot-safe AI Controller on Linux (Ubuntu/Mint/Debian).
+# Sets up a standalone, reboot-safe Tahuti on Linux (Ubuntu/Mint/Debian).
 # Requires: wired Xbox Series X/S controller, Groq API key, and internet access.
 
 set -euo pipefail
@@ -25,7 +25,7 @@ SERVICES=(
 )
 
 echo "======================================"
-echo "  AI Controller Installer"
+echo "  Tahuti Installer"
 echo "======================================"
 echo ""
 echo "⚠️  PREREQUISITES: You need a Groq API key (free at https://console.groq.com/keys)"
@@ -35,7 +35,7 @@ echo ""
 # ── 1. OS CHECK ──────────────────────────────────────────────────────────────
 if [[ "$OSTYPE" != "linux-gnu"* ]]; then
     echo "ERROR: This installer supports Linux only (macOS/Windows have their own" >&2
-    echo "       native AI Controller apps -- this one is X11/systemd-based)." >&2
+    echo "       native Tahuti apps -- this one is X11/systemd-based)." >&2
     echo "       $OSTYPE is not supported." >&2
     exit 1
 fi
@@ -66,7 +66,7 @@ echo "→ Platform: Linux (package manager: ${PKG_MANAGER})"
 # ── 1b. WAYLAND CHECK ────────────────────────────────────────────────────────
 if [[ "$XDG_SESSION_TYPE" == "wayland" ]]; then
     echo "⚠️  WARNING: Wayland session detected."
-    echo "   AI Controller uses xdotool and xclip, which require X11."
+    echo "   Tahuti uses xdotool and xclip, which require X11."
     echo "   On Wayland, text injection and clipboard may not work."
     echo "   For best results, log in with an Xorg/X11 session."
     echo ""
@@ -136,7 +136,7 @@ else
 fi
 
 # ── 3. COPY REPO TO INSTALL LOCATION ─────────────────────────────────────────
-echo "→ Installing AI Controller to ${INSTALL_DIR}..."
+echo "→ Installing Tahuti to ${INSTALL_DIR}..."
 mkdir -p "${INSTALL_DIR}"
 # Use rsync if available, otherwise copy core files.
 if command -v rsync &>/dev/null; then
@@ -221,7 +221,7 @@ fi
 
 # ── 6. WRITE CONFIG ──────────────────────────────────────────────────────────
 cat > "${CONFIG_FILE}" <<EOF
-# AI Controller configuration
+# Tahuti configuration
 AI_CONTROLLER_DIR=${INSTALL_DIR}
 GROQ_API_KEY=${GROQ_KEY}
 # Optional: override default PulseAudio devices
@@ -320,7 +320,7 @@ sed -i "s|__AI_CONTROLLER_DIR__|${INSTALL_DIR}|g" "${DESKTOP_DIR}/ai-controller-
 
 # ── 12. NOTE: Services are installed but NOT auto-started — use the launcher.
 echo ""
-echo "→ Services installed but not started. Use the AI Controller desktop app to start them."
+echo "→ Services installed but not started. Use the Tahuti desktop app to start them."
 echo ""
 echo "Driver enforcement:"
 echo "  xpad is hard-blocked; xone-only is enforced at boot by xone-driver-guard.service"
@@ -341,5 +341,5 @@ echo ""
 echo "Check status with:"
 echo "  systemctl --user status ${SERVICES[*]}"
 echo ""
-echo "The AI Controller launcher is in your applications menu. Click it to start/stop services."
+echo "The Tahuti launcher is in your applications menu. Click it to start/stop services."
 echo "Plug in your controller, put on headphones, and press Right Trigger to talk."

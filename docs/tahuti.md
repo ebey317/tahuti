@@ -85,7 +85,7 @@ of any of them:
 `tahuti/framework.py` reads the rest of the stack once at import and merges it
 into the loop's capabilities and system prompt:
 
-- **CLAF routing law** (`~/projects/claf/claf_config.py`) — the router the
+- **CLAF routing law** (`~/projects/claf/claf_config.py`, optional) — the router the
   whole stack consults. Tahuti reports the SENSEI `mode`, per-role model pins
   (`role_model()`), the local provider, and enabled cloud peers. `describe()`
   exposes env-key **names only, never values**.
@@ -114,8 +114,8 @@ Register with OpenCode in `~/.config/opencode/opencode.json`:
     "cua": {
       "type": "local",
       "command": [
-        "/home/elijah/ai-controller/.venv/bin/python",
-        "/home/elijah/ai-controller/scripts/tahuti_mcp.py"
+        "python3",
+        "/path/to/tahuti/scripts/tahuti_mcp.py"
       ],
       "environment": { "TAHUTI_MODE": "foreground" },
       "enabled": true

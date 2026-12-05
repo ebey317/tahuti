@@ -1,6 +1,6 @@
-# AI Controller — Promotional Copy
+# Tahuti — Promotional Copy
 
-Use these snippets for GitHub, Gumroad, social media, or anywhere you want to sell AI Controller.
+Use these snippets for GitHub, Gumroad, social media, or anywhere you want to sell Tahuti.
 
 ---
 
@@ -12,7 +12,7 @@ Use these snippets for GitHub, Gumroad, social media, or anywhere you want to se
 
 ## Short pitch (Gumroad / product card)
 
-**AI Controller — Couch Computing, Voice-First**
+**Tahuti — Couch Computing, Voice-First**
 
 Stop typing on a keyboard from the couch. Plug in any Xbox, PlayStation, or USB controller, put on a headset, and run your desktop with your voice. Press a trigger to talk. Your words become typed text. A floating keyboard and controller legend keep you in control without getting up.
 
@@ -24,7 +24,7 @@ Stop typing on a keyboard from the couch. Plug in any Xbox, PlayStation, or USB 
 
 What if your controller could run your whole computer?
 
-**AI Controller** turns any corded or Bluetooth gamepad into a voice-driven computer interface. Press Right Trigger to talk. Release, and your speech becomes typed text in whatever app has focus. Need to type manually? Toggle the floating on-screen keyboard with the View button and use the left stick.
+**Tahuti** turns any corded or Bluetooth gamepad into a voice-driven computer interface. Press Right Trigger to talk. Release, and your speech becomes typed text in whatever app has focus. Need to type manually? Toggle the floating on-screen keyboard with the View button and use the left stick.
 
 ### Base product ($30)
 - Microphone push-to-talk with plain dynamic text output
@@ -64,21 +64,21 @@ At $30, the computer listens and types. It does not talk back.
 
 4. Power level-up = one voice + one dictation mode bundled together. The agent sounds different and your words look different.
 
-5. $30 base + level-ups. Linux. MIT licensed. If you want couch computing that listens, talks, and styles your words, this is it. github.com/ebey317/ai-controller
+5. $30 base + level-ups. Linux. MIT licensed. If you want couch computing that listens, talks, and styles your words, this is it. github.com/ebey317/tahuti
 
 ---
 
 ## Gumroad description
 
-### AI Controller — Voice-Control Your PC from the Couch
+### Tahuti — Voice-Control Your PC from the Couch
 
 **Price:** $30
 
-**What you get:** The base AI Controller archive for Linux. Includes scripts, controller profiles, systemd services, floating keyboard, controller legend HUD, and microphone push-to-talk with plain dynamic text output.
+**What you get:** The base Tahuti archive for Linux. Includes scripts, controller profiles, systemd services, floating keyboard, controller legend HUD, and microphone push-to-talk with plain dynamic text output.
 
 **What $30 does NOT include:** The computer does not talk back at this tier. Output is plain text only.
 
-**Why it exists:** Typing from the couch sucks. A keyboard on your lap sucks. AI Controller fixes both with a controller and your voice.
+**Why it exists:** Typing from the couch sucks. A keyboard on your lap sucks. Tahuti fixes both with a controller and your voice.
 
 **Requirements:**
 - Linux (Ubuntu/Debian/Mint)
@@ -93,7 +93,7 @@ At $30, the computer listens and types. It does not talk back.
 
 ## Reddit / HN style post
 
-**Show HN: AI Controller — run your PC by voice from the couch with any gamepad**
+**Show HN: Tahuti — run your PC by voice from the couch with any gamepad**
 
 I got tired of balancing a keyboard on my lap while gaming on the couch. So I built a system that lets me control my Linux desktop with any Xbox, PlayStation, or USB controller plus my voice.
 
@@ -103,4 +103,4 @@ Level-ups sold separately: voice response + voice packs, and dictation output mo
 
 It's MIT licensed and power-loss safe. Looking for feedback from anyone else trying to compute from the couch.
 
-Public page: github.com/ebey317/ai-controller
+Public page: github.com/ebey317/tahuti
