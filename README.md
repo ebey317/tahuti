@@ -3,7 +3,7 @@
 > **Tahuti is a voice-driven Linux desktop agent.** Control your entire desktop with an Xbox controller — push-to-talk dictation, floating keyboard, mouse, scroll, HUD overlay — plus a directive mode where a vision model sees your screen and carries out spoken tasks. Built for couch use, bed use, and limited mobility.
 
 [![Version](https://img.shields.io/badge/Version-1.1.0-brightgreen.svg)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: All rights reserved](https://img.shields.io/badge/License-All%20rights%20reserved-red.svg)](LICENSE)
 [![Platform: Linux](https://img.shields.io/badge/Platform-Linux-blue.svg)]()
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)]()
 [![Last Commit](https://img.shields.io/github/last-commit/ebey317/ai-controller)](https://github.com/ebey317/ai-controller)
