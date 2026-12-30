@@ -1,0 +1,19 @@
+[Unit]
+Description=Tahuti voice agent (login)
+After=network.target graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+Environment=AI_CONTROLLER_DIR=%h/ai-controller
+EnvironmentFile=-%h/.config/ai-controller/config.env
+EnvironmentFile=-%h/.hermes/.env
+ExecStart=%h/ai-controller/.venv/bin/python3 %h/ai-controller/tahuti/headless.py
+WorkingDirectory=%h/ai-controller
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target
